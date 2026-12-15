@@ -4,6 +4,10 @@ import com.guibilar.financeinsights.core.api.ApiJson
 import com.guibilar.financeinsights.core.api.FinanceApi
 import com.guibilar.financeinsights.core.model.BulkUpdateResult
 import com.guibilar.financeinsights.core.model.RecurringReport
+import com.guibilar.financeinsights.core.model.Subscription
+import com.guibilar.financeinsights.core.model.SubscriptionDecision
+import com.guibilar.financeinsights.core.model.SubscriptionInput
+import com.guibilar.financeinsights.core.model.SubscriptionList
 import com.guibilar.financeinsights.core.model.ReviewReport
 import com.guibilar.financeinsights.core.model.SpendingForecast
 import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
@@ -134,6 +138,26 @@ class FakeFinanceApi : FinanceApi {
     }
 
     override suspend fun recurring(): RecurringReport = check("recurring").let { fixture("recurring") }
+
+    /** The subscriptions that [subscriptions] answers: the fixture, then what the writes changed. */
+    var subscriptionList: SubscriptionList? = null
+    override suspend fun subscriptions(): SubscriptionList =
+        check("subscriptions").let { subscriptionList ?: fixture<SubscriptionList>("subscriptions").also { subscriptionList = it } }
+    override suspend fun setSubscription(id: String, input: SubscriptionInput): Subscription = write("setSubscription", id to input) {
+        val list = subscriptionList ?: fixture("subscriptions")
+        val item = list.items.first { it.id == id }
+        val changed = item.copy(
+            decision = input.decision, name = input.name ?: item.merchant, remindDaysBefore = input.remindDaysBefore, notes = input.notes,
+        )
+        subscriptionList = list.copy(items = list.items.map { if (it.id == id) changed else it })
+        changed
+    }
+    override suspend fun resetSubscription(id: String) = write("resetSubscription", id) {
+        val list = subscriptionList ?: fixture("subscriptions")
+        subscriptionList = list.copy(
+            items = list.items.map { if (it.id == id) it.copy(decision = SubscriptionDecision.New, name = it.merchant, remindDaysBefore = null, notes = null) else it },
+        )
+    }
     override suspend fun forecast(): SpendingForecast = check("forecast").let { fixture("forecast") }
     override suspend fun uncategorised(): UncategorisedReport = check("uncategorised").let { uncategorisedReport ?: fixture("uncategorised") }
     /** What the uncategorised report gives instead of the recorded one. */

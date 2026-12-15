@@ -18,6 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.guibilar.financeinsights.core.model.Subscription
+import com.guibilar.financeinsights.core.model.SubscriptionDecision
+import com.guibilar.financeinsights.ui.LocalFinanceCanWrite
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import com.guibilar.financeinsights.core.logic.Change
 import com.guibilar.financeinsights.core.logic.Money
 import com.guibilar.financeinsights.core.logic.formatDay
-import com.guibilar.financeinsights.core.model.RecurringPayment
 import com.guibilar.financeinsights.core.model.RecurringStatus
 import com.guibilar.financeinsights.core.model.ReviewReport
 import com.guibilar.financeinsights.ui.common.ChoiceRow
@@ -64,42 +70,47 @@ import com.guibilar.financeinsights.ui.theme.parseHexColor
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * Subscriptions, bills and rent: the payments that come again and again, found in the spending. What they cost, when
- * each is next due, which changed price, and which seem to have stopped. Tapping one lists its transactions.
+ * Subscriptions, bills and rent: the payments that come again and again, found in the spending, with what the user
+ * decided about each (the Subscriptions module of Hestia.Api). The new ones to review first; a tracked one counts in
+ * the totals, is on the Calendar, and can have a reminder; an ignored one (rent, a transfer) stays out of the way.
+ * Tapping one lists its transactions. A read-only user sees the list without the buttons.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecurringScreen(model: RecurringViewModel, contentPadding: PaddingValues, onBack: () -> Unit, openTransactions: (String) -> Unit) {
     val state by model.state.collectAsState()
     val refreshing by model.refreshing.collectAsState()
+    val canWrite = LocalFinanceCanWrite.current
+    var editing by remember { mutableStateOf<Subscription?>(null) }
     LifecycleResumeEffect(model) {
         model.resumed()
         onPauseOrDispose {}
     }
-    SettingsScaffold("Subscriptions", onBack, contentPadding, emptyFlow()) {
+    SettingsScaffold("Subscriptions", onBack, contentPadding, model.messages) {
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = model::refresh, modifier = Modifier.fillMaxSize()) {
             when (val current = state) {
                 LoadState.Loading -> Box(Modifier.padding(16.dp)) { Skeleton(lines = 6, lineHeight = 28.dp) }
                 is LoadState.Failed -> ErrorState(current.message, model::reload)
                 is LoadState.Loaded -> {
-                    val report = current.value
+                    val list = current.value
+                    val actions = if (canWrite) SubscriptionActions(track = { editing = it }, ignore = model::ignore, reset = model::reset) else null
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                         item {
                             Column(Modifier.padding(16.dp)) {
                                 Text(
-                                    "Payments that come again and again, found in your spending.",
+                                    "Payments that come again and again, found in your spending. Track the ones that you pay for on purpose.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                                    Total("A month", Money.format(report.monthlyTotal))
-                                    Total("A year", Money.format(report.yearlyTotal))
-                                    Total("Coming", report.coming.size.toString())
+                                    Total("A month", Money.format(list.trackedMonthly))
+                                    Total("A year", Money.format(list.trackedYearly))
+                                    Total("To review", list.newCount.toString())
                                 }
                             }
                         }
-                        if (report.coming.isEmpty()) {
+                        if (list.items.isEmpty()) {
                             item {
                                 EmptyState(
                                     "No recurring payments found yet. They show up once a merchant has charged about the same " +
@@ -108,34 +119,49 @@ fun RecurringScreen(model: RecurringViewModel, contentPadding: PaddingValues, on
                                 )
                             }
                         }
-                        items(report.coming, key = { "${it.name}:${it.amount}" }) { payment ->
-                            PaymentRow(payment) { openTransactions(payment.name) }
-                            HorizontalDivider(Modifier.padding(start = 16.dp))
-                        }
-                        if (report.stopped.isNotEmpty()) {
-                            item {
-                                Text(
-                                    "Stopped",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                                )
-                                Text(
-                                    "No charge for more than a period after one was due: cancelled, most likely.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                )
-                            }
-                            items(report.stopped, key = { "stopped:${it.name}:${it.amount}" }) { payment ->
-                                PaymentRow(payment, Modifier.alpha(0.7f)) { openTransactions(payment.name) }
-                                HorizontalDivider(Modifier.padding(start = 16.dp))
-                            }
-                        }
+                        group("To review", "Track the ones that you pay for on purpose. Ignore rent, transfers and the like.", list.toReview, actions, openTransactions)
+                        group("Tracked", null, list.tracked, actions, openTransactions)
+                        group("Ignored", null, list.ignored, actions, openTransactions, dim = true)
+                        group("Stopped", "No charge for more than a period after one was due: cancelled, most likely.", list.stopped, actions, openTransactions, dim = true)
                     }
                 }
             }
         }
+    }
+    editing?.let { item -> SubscriptionSheet(item, model) { editing = null } }
+}
+
+/** What a row's buttons do; null for a read-only user. */
+private class SubscriptionActions(val track: (Subscription) -> Unit, val ignore: (Subscription) -> Unit, val reset: (Subscription) -> Unit)
+
+private fun LazyListScope.group(
+    title: String,
+    hint: String?,
+    items: List<Subscription>,
+    actions: SubscriptionActions?,
+    openTransactions: (String) -> Unit,
+    dim: Boolean = false,
+) {
+    if (items.isEmpty()) return
+    item(key = "title:$title") {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+        )
+        hint?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+    }
+    items(items, key = { "${title}:${it.id}" }) { item ->
+        SubscriptionRow(item, actions, if (dim) Modifier.alpha(0.7f) else Modifier) { openTransactions(item.merchant) }
+        HorizontalDivider(Modifier.padding(start = 16.dp))
     }
 }
 
@@ -148,49 +174,68 @@ private fun Total(label: String, value: String) {
 }
 
 @Composable
-private fun PaymentRow(payment: RecurringPayment, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun SubscriptionRow(item: Subscription, actions: SubscriptionActions?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = LocalChartColors.current
-    Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(payment.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                when (payment.status) {
-                    RecurringStatus.Late -> Badge("Late or missed", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-                    RecurringStatus.Stopped -> Badge("Stopped", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
-                    RecurringStatus.Active -> {}
+    Column(modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(item.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    when (item.paymentStatus) {
+                        RecurringStatus.Late -> Badge("Late or missed", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                        RecurringStatus.Stopped -> Badge("Stopped", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
+                        RecurringStatus.Active -> {}
+                    }
+                    item.priceChange?.let { change ->
+                        val up = change.to > change.from
+                        Badge(
+                            "${if (up) "Up" else "Down"} from ${Money.format(change.from)}",
+                            if (up) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                            if (up) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
                 }
-                payment.priceChange?.let { change ->
-                    val up = change.to > change.from
-                    Badge(
-                        "${if (up) "Up" else "Down"} from ${Money.format(change.from)}",
-                        if (up) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-                        if (up) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    item.category?.let {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(it.color)))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(
+                        listOfNotNull(
+                            item.merchant.takeIf { it != item.name },
+                            item.category?.name,
+                            item.cadence.label,
+                            if (item.stopped) "last ${formatDay(item.lastDate, year = false)}" else "next ${formatDay(item.nextDate, year = false)}",
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                payment.category?.let {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(it.color)))
-                    Spacer(Modifier.width(6.dp))
+                if (item.decision == SubscriptionDecision.Tracked && item.remindDaysBefore != null) {
+                    Text("Reminder: ${reminderLabel(item.remindDaysBefore).lowercase()}", style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 }
-                Text(
-                    listOfNotNull(
-                        payment.category?.name,
-                        payment.cadence.label,
-                        if (payment.status == RecurringStatus.Stopped) "last ${formatDay(payment.lastDate, year = false)}" else "next ${formatDay(payment.nextDate, year = false)}",
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                item.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text((if (item.variableAmount) "~" else "") + Money.format(item.amount), fontWeight = FontWeight.SemiBold)
+                if (item.cadence.perYear != 12) {
+                    Text("${Money.format(item.monthlyCost)}/month", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                }
             }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text((if (payment.variableAmount) "~" else "") + Money.format(payment.amount), fontWeight = FontWeight.SemiBold)
-            if (payment.cadence.perYear != 12) {
-                Text("${Money.format(payment.monthlyCost)}/month", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        if (actions != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (item.decision) {
+                    SubscriptionDecision.New -> {
+                        TextButton(onClick = { actions.track(item) }) { Text("Track") }
+                        TextButton(onClick = { actions.ignore(item) }) { Text("Ignore") }
+                    }
+                    SubscriptionDecision.Tracked -> {
+                        TextButton(onClick = { actions.track(item) }) { Text("Edit") }
+                        TextButton(onClick = { actions.reset(item) }) { Text("Stop tracking") }
+                    }
+                    SubscriptionDecision.Ignored -> TextButton(onClick = { actions.reset(item) }) { Text("Review again") }
+                }
             }
         }
     }

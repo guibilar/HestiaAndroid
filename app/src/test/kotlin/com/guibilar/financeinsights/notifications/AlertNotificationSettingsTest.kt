@@ -122,6 +122,15 @@ class AlertNotificationSettingsTest {
     }
 
     @Test
+    fun `the Subscriptions alerts follow the Money switch`() {
+        val settings = AlertNotificationSettings(context)
+        assertTrue(settings.notifies("Subscriptions"))
+
+        settings.setMoney(false)
+        assertFalse(settings.notifies("Subscriptions"))
+    }
+
+    @Test
     fun `Tasks has its own switch (T84), on after an update from T68`() {
         // The settings of T68: migrated, with no Tasks key.
         prefs.edit(commit = true) {

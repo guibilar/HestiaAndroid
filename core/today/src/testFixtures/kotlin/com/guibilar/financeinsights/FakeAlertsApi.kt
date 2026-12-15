@@ -24,6 +24,18 @@ class FakeAlertsApi(var answer: AlertsDto = AlertSamples.complete) : AlertsApi {
         if (failing) throw IOException("offline")
         return answer
     }
+
+    /** How many test pushes were sent. */
+    var testPushes = 0
+
+    /** The error that [sendTestPush] throws, if any. */
+    var pushError: Throwable? = null
+
+    override suspend fun sendTestPush() {
+        pushError?.let { throw it }
+        if (failing) throw IOException("offline")
+        testPushes++
+    }
 }
 
 /**
