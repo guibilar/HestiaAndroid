@@ -54,7 +54,7 @@ class TodayScreenTest {
 
     private fun show(answer: TodayDto = TodaySamples.complete, dark: Boolean = false) {
         api.answer = answer
-        val model = TodayViewModel(api) { LocalDate.of(2026, 10, 4) }
+        val model = TodayViewModel(api, phoneDay = { LocalDate.of(2026, 10, 4) })
         compose.setContent {
             FinanceTheme(ripples = false, darkTheme = dark, dynamicColor = false) {
                 Surface { TodayScreen(model, MODULES, PaddingValues(), open = { opened += it }, openModule = { openedModules += it }, userName = "alex") }

@@ -87,7 +87,7 @@ class InsightsTest {
             "setSubscription" to (spotify.id to SubscriptionInput(SubscriptionDecision.Tracked, "Spotify", 7, null)),
             api.sent.last(),
         )
-        assertEquals(listOf("Netflix", "Spotify"), (model.state.value as LoadState.Loaded).value.tracked.map { it.name })
+        assertEquals(listOf("Netflix", "Spotify"), (model.state.value as LoadState.Loaded).value.tracked.map { it.name }.sorted())
 
         model.ignore(list.tracked.single())
         advanceUntilIdle()

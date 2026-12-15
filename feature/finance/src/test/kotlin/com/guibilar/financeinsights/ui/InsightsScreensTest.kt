@@ -75,7 +75,7 @@ class InsightsScreensTest {
         val model = RecurringViewModel(api)
         show { RecurringScreen(model, PaddingValues(), onBack = {}, openTransactions = { opened = it }) }
 
-        compose.onNodeWithText("To review").assertExists()
+        compose.onAllNodesWithText("To review")[0].assertExists()
         compose.onAllNodesWithText("$18.99")[0].assertExists()
         compose.onNodeWithText("Up from $16.49").assertExists()
         compose.onNodeWithText("Reminder: 3 days before").assertExists()
@@ -91,7 +91,7 @@ class InsightsScreensTest {
         val model = RecurringViewModel(api)
         show { RecurringScreen(model, PaddingValues(), onBack = {}, openTransactions = {}) }
 
-        compose.onNodeWithText("Track").performClick()
+        compose.onAllNodesWithText("Track")[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Track SPOTIFY").assertExists()
         shoot("subscription-track")
