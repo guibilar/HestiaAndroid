@@ -195,6 +195,15 @@ The finance pages:
   counting linked transactions, some categories, or a merchant.
 - **Net worth:** what the accounts and investments hold, less what the cards owe, over the last twelve months, with
   each account's latest balance.
+- **Investments:** the GICs (and term deposits and bonds): what they are worth today and at maturity, the average rate
+  and the next maturity; the ladder (one bar per GIC from its start to its maturity, with today marked); what comes back
+  in each year; and a warning when the GICs of one issuer and plan pass the CDIC limit. Each GIC shows its terms, a bar
+  for the part of its term that is over, and what it returns. "New GIC", "Edit" and "Delete"; "Renew" (a matured GIC,
+  or one within 90 days of its maturity) starts a new GIC with the money and the term of the old one; "Cash out" and
+  "Undo cash out" for a cashable GIC. "Plan a ladder" splits an amount over terms at the rates that you enter, and saves
+  nothing. The server calculates every value (`/api/Gics`, `/api/Reports/gic-ladder`, `/api/Reports/gic-insurance`).
+  The GIC alerts (a maturity soon, the CDIC limit) open this page. With read-only access, the changes are hidden. The
+  web app also has the tax, the returns against inflation and the payments to come; the app does not have them yet.
 - **Subscriptions** (payments that come again and again, what they cost and when the next is due) and **Review** (a
   month or a year against the one before). The list comes from the server's Subscriptions module
   (`GET /api/subscriptions`), in groups: To review, Tracked, Ignored and Stopped. "Track" opens a sheet for a name,

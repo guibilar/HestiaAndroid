@@ -153,7 +153,7 @@ class ShellNavigationTest {
         compose.onNodeWithText("Money").performClick()
         compose.waitForIdle()
         assertShows("the Money home", moneyHome)
-        compose.onNodeWithText("Transactions").performClick()
+        compose.onNodeWithText("Transactions").performScrollTo().performClick()
         compose.waitForIdle()
         assertShows("the transactions", "Search descriptions and notes")
         tab("Modules").assertIsSelected()

@@ -25,6 +25,14 @@ import com.guibilar.financeinsights.core.model.MerchantsInput
 import com.guibilar.financeinsights.core.model.Page
 import com.guibilar.financeinsights.core.model.AccountBalance
 import com.guibilar.financeinsights.core.model.AccountBalanceInput
+import com.guibilar.financeinsights.core.model.Gic
+import com.guibilar.financeinsights.core.model.GicCashOutInput
+import com.guibilar.financeinsights.core.model.GicInput
+import com.guibilar.financeinsights.core.model.GicInsuranceReport
+import com.guibilar.financeinsights.core.model.GicLadderPreview
+import com.guibilar.financeinsights.core.model.GicLadderPreviewInput
+import com.guibilar.financeinsights.core.model.GicLadderReport
+import com.guibilar.financeinsights.core.model.GicStatus
 import com.guibilar.financeinsights.core.model.NetWorthReport
 import com.guibilar.financeinsights.core.model.Tag
 import com.guibilar.financeinsights.core.model.TagInput
@@ -196,6 +204,58 @@ class FakeFinanceApi : FinanceApi {
         write("setBalance", id to balance) { AccountBalance("new", "${balance.date}T00:00:00Z", balance.amount) }
     override suspend fun deleteBalance(id: String, balanceId: String) = write("deleteBalance", id to balanceId) {}
     override suspend fun netWorth(): NetWorthReport = check("netWorth").let { netWorthReport ?: fixture("net-worth") }
+
+    /** The GICs that [gics] answers: the fixture, then what the writes changed. */
+    var gicList: List<Gic>? = null
+    private fun currentGics(): List<Gic> = gicList ?: fixture<List<Gic>>("gics").also { gicList = it }
+
+    /** What [gicLadder] answers instead of the fixture (no GICs, say). */
+    var gicLadderReport: GicLadderReport? = null
+
+    /** What [gicInsurance] answers instead of the fixture (a group over the limit, say). */
+    var gicInsuranceReport: GicInsuranceReport? = null
+
+    override suspend fun gics(): List<Gic> = check("gics").let { currentGics() }
+
+    private fun GicInput.toGic(id: String, old: Gic? = null) = (old ?: currentGics().first()).copy(
+        id = id, accountId = accountId, issuer = issuer, principal = principal, rate = rate, startDate = startDate,
+        maturityDate = maturityDate, interest = interest, cashable = cashable, kind = kind, note = note, cashAccountId = cashAccountId,
+        status = GicStatus.Active, renewedToId = old?.renewedToId, renewedFromId = old?.renewedFromId,
+    )
+
+    override suspend fun addGic(gic: GicInput): Gic = write("addGic", gic) {
+        gic.toGic("new-gic").copy(renewedToId = null, renewedFromId = null).also { gicList = currentGics() + it }
+    }
+
+    override suspend fun updateGic(id: String, gic: GicInput): Gic = write("updateGic", id to gic) {
+        val old = currentGics().first { it.id == id }
+        gic.toGic(id, old).also { changed -> gicList = currentGics().map { if (it.id == id) changed else it } }
+    }
+
+    override suspend fun renewGic(id: String, gic: GicInput): Gic = write("renewGic", id to gic) {
+        val renewal = gic.toGic("renewal").copy(renewedFromId = id, renewedToId = null)
+        gicList = currentGics().map { if (it.id == id) it.copy(renewedToId = renewal.id) else it } + renewal
+        renewal
+    }
+
+    override suspend fun cashOutGic(id: String, cashOut: GicCashOutInput): Gic = write("cashOutGic", id to cashOut) {
+        val cashed = currentGics().first { it.id == id }.let { it.copy(cashedOn = cashOut.date, status = GicStatus.Matured, daysToMaturity = 0) }
+        gicList = currentGics().map { if (it.id == id) cashed else it }
+        cashed
+    }
+
+    override suspend fun undoGicCashOut(id: String): Gic = write("undoGicCashOut", id) {
+        val fixtureGic = fixture<List<Gic>>("gics").first { it.id == id }
+        gicList = currentGics().map { if (it.id == id) fixtureGic else it }
+        fixtureGic
+    }
+
+    override suspend fun deleteGic(id: String) = write("deleteGic", id) { gicList = currentGics().filterNot { it.id == id } }
+
+    override suspend fun gicLadder(): GicLadderReport = check("gicLadder").let { gicLadderReport ?: fixture("gic-ladder") }
+    override suspend fun gicInsurance(): GicInsuranceReport = check("gicInsurance").let { gicInsuranceReport ?: fixture("gic-insurance") }
+    override suspend fun previewGicLadder(ladder: GicLadderPreviewInput): GicLadderPreview =
+        write("previewGicLadder", ladder) { fixture("gic-ladder-preview") }
     var netWorthReport: NetWorthReport? = null
 
     override suspend fun addTransaction(input: TransactionInput) = write("addTransaction", input) {

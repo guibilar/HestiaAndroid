@@ -16,6 +16,13 @@ import com.guibilar.financeinsights.core.model.MerchantsInput
 import com.guibilar.financeinsights.core.model.Page
 import com.guibilar.financeinsights.core.model.AccountBalance
 import com.guibilar.financeinsights.core.model.AccountBalanceInput
+import com.guibilar.financeinsights.core.model.Gic
+import com.guibilar.financeinsights.core.model.GicCashOutInput
+import com.guibilar.financeinsights.core.model.GicInput
+import com.guibilar.financeinsights.core.model.GicInsuranceReport
+import com.guibilar.financeinsights.core.model.GicLadderPreview
+import com.guibilar.financeinsights.core.model.GicLadderPreviewInput
+import com.guibilar.financeinsights.core.model.GicLadderReport
 import com.guibilar.financeinsights.core.model.NetWorthReport
 import com.guibilar.financeinsights.core.model.Tag
 import com.guibilar.financeinsights.core.model.TagInput
@@ -246,6 +253,45 @@ interface FinanceApi {
     /** What every account holds or owes today and at each of the last twelve month ends. */
     @GET("Reports/net-worth")
     suspend fun netWorth(): NetWorthReport
+
+    // The GICs (fixed-rate certificates): the list, the ladder, and their changes. The server calculates every amount.
+
+    /** All GICs, by maturity date. */
+    @GET("Gics")
+    suspend fun gics(): List<Gic>
+
+    @POST("Gics")
+    suspend fun addGic(@Body gic: GicInput): Gic
+
+    @PUT("Gics/{id}")
+    suspend fun updateGic(@Path("id") id: String, @Body gic: GicInput): Gic
+
+    /** A new GIC that renews [id]: 409 when it has a renewal already. */
+    @POST("Gics/{id}/renew")
+    suspend fun renewGic(@Path("id") id: String, @Body gic: GicInput): Gic
+
+    /** Cashes a cashable GIC before its maturity, on a day (today when null). */
+    @POST("Gics/{id}/cash-out")
+    suspend fun cashOutGic(@Path("id") id: String, @Body cashOut: GicCashOutInput): Gic
+
+    @DELETE("Gics/{id}/cash-out")
+    suspend fun undoGicCashOut(@Path("id") id: String): Gic
+
+    /** Deletes a GIC; with a cash account, its transactions go too. */
+    @DELETE("Gics/{id}")
+    suspend fun deleteGic(@Path("id") id: String)
+
+    /** The GICs that are not matured, as a ladder, with the totals. */
+    @GET("Reports/gic-ladder")
+    suspend fun gicLadder(): GicLadderReport
+
+    /** The GICs by issuer and plan, against the CDIC limit. */
+    @GET("Reports/gic-insurance")
+    suspend fun gicInsurance(): GicInsuranceReport
+
+    /** A ladder calculated and not stored. */
+    @POST("Gics/ladder-preview")
+    suspend fun previewGicLadder(@Body ladder: GicLadderPreviewInput): GicLadderPreview
 
     @POST("Accounts")
     suspend fun addAccount(@Body account: AccountInput): Account

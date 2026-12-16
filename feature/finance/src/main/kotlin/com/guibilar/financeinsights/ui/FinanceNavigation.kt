@@ -43,6 +43,8 @@ import com.guibilar.financeinsights.ui.settings.AccountsScreen
 import com.guibilar.financeinsights.ui.settings.AccountsViewModel
 import com.guibilar.financeinsights.ui.settings.CategoriesScreen
 import com.guibilar.financeinsights.ui.settings.CategoriesViewModel
+import com.guibilar.financeinsights.ui.investments.InvestmentsScreen
+import com.guibilar.financeinsights.ui.investments.InvestmentsViewModel
 import com.guibilar.financeinsights.ui.settings.NetWorthScreen
 import com.guibilar.financeinsights.ui.settings.NetWorthViewModel
 import com.guibilar.financeinsights.ui.settings.RulesScreen
@@ -87,6 +89,10 @@ data object TagsRoute
 @Serializable
 data object NetWorthRoute
 
+/** The GICs: their value, the ladder, and their changes. */
+@Serializable
+data object InvestmentsRoute
+
 /** A month's review, or a year's without [month]; the last complete month without either. */
 @Serializable
 data class ReviewRoute(val year: Int? = null, val month: Int? = null)
@@ -116,7 +122,7 @@ data class TransactionsRoute(
 fun NavDestination.isFinancePage(): Boolean =
     hasRoute<MoneyHomeRoute>() || hasRoute<DashboardRoute>() || hasRoute<TransactionsRoute>() || hasRoute<BudgetsRoute>() ||
         hasRoute<NetWorthRoute>() || hasRoute<ReviewRoute>() || hasRoute<SubscriptionsRoute>() || hasRoute<AccountsRoute>() ||
-        hasRoute<CategoriesRoute>() || hasRoute<TagsRoute>() || hasRoute<RulesRoute>()
+        hasRoute<CategoriesRoute>() || hasRoute<TagsRoute>() || hasRoute<RulesRoute>() || hasRoute<InvestmentsRoute>()
 
 /**
  * Opens the Money home from outside the Money pages (Today, Capture, the shortcut, a notification), as a tab opens:
@@ -165,6 +171,7 @@ val MoneyLink.route: Any
         MoneyLink.Categories -> CategoriesRoute
         MoneyLink.Tags -> TagsRoute
         MoneyLink.Accounts -> AccountsRoute
+        MoneyLink.Investments -> InvestmentsRoute
     }
 
 /**
@@ -358,6 +365,9 @@ fun NavGraphBuilder.financeGraph(
             onBack = back,
             openAccounts = { nav.navigate(AccountsRoute) },
         )
+    }
+    composable<InvestmentsRoute> {
+        InvestmentsScreen(viewModel { InvestmentsViewModel(api) }, padding, onBack = back)
     }
     composable<TagsRoute> {
         TagsScreen(

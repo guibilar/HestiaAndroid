@@ -21,6 +21,12 @@ class TodayLinksTest {
     fun `price changes open the subscriptions`() = assertEquals(Money(MoneyLink.Subscriptions), todayDestination("/money/subscriptions"))
 
     @Test
+    fun `the GIC alerts open the investments`() {
+        assertEquals(Money(MoneyLink.Investments), todayDestination("/money/investments"))
+        assertEquals(Money(MoneyLink.Investments), todayDestination("/money/investments?gic=7c1f0b2a-1d4e-4f6a-9b8c-0a1b2c3d4e01"))
+    }
+
+    @Test
     fun `the Subscriptions alerts open the subscriptions`() = assertEquals(Money(MoneyLink.Subscriptions), todayDestination("/subscriptions"))
 
     @Test

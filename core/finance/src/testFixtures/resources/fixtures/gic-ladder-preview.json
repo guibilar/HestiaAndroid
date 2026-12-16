@@ -1,0 +1,87 @@
+{
+  "startDate": "2026-10-04",
+  "interest": "CompoundAnnually",
+  "amount": 25000,
+  "totalMaturityValue": 28472.66,
+  "totalInterest": 3472.66,
+  "averageRate": 4.28,
+  "rungs": [
+    {
+      "years": 1,
+      "rate": 4.0,
+      "principal": 5000,
+      "maturityDate": "2027-10-04",
+      "maturityValue": 5200.0,
+      "totalInterest": 200.0,
+      "annualYield": 4.0
+    },
+    {
+      "years": 2,
+      "rate": 4.2,
+      "principal": 5000,
+      "maturityDate": "2028-10-04",
+      "maturityValue": 5428.82,
+      "totalInterest": 428.82,
+      "annualYield": 4.2
+    },
+    {
+      "years": 3,
+      "rate": 4.3,
+      "principal": 5000,
+      "maturityDate": "2029-10-04",
+      "maturityValue": 5673.13,
+      "totalInterest": 673.13,
+      "annualYield": 4.3
+    },
+    {
+      "years": 4,
+      "rate": 4.4,
+      "principal": 5000,
+      "maturityDate": "2030-10-04",
+      "maturityValue": 5939.8,
+      "totalInterest": 939.8,
+      "annualYield": 4.4
+    },
+    {
+      "years": 5,
+      "rate": 4.5,
+      "principal": 5000,
+      "maturityDate": "2031-10-04",
+      "maturityValue": 6230.91,
+      "totalInterest": 1230.91,
+      "annualYield": 4.5
+    }
+  ],
+  "years": [
+    {
+      "year": 2027,
+      "count": 1,
+      "principal": 5000,
+      "maturityValue": 5200.0
+    },
+    {
+      "year": 2028,
+      "count": 1,
+      "principal": 5000,
+      "maturityValue": 5428.82
+    },
+    {
+      "year": 2029,
+      "count": 1,
+      "principal": 5000,
+      "maturityValue": 5673.13
+    },
+    {
+      "year": 2030,
+      "count": 1,
+      "principal": 5000,
+      "maturityValue": 5939.8
+    },
+    {
+      "year": 2031,
+      "count": 1,
+      "principal": 5000,
+      "maturityValue": 6230.91
+    }
+  ]
+}
