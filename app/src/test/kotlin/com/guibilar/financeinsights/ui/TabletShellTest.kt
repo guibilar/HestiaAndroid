@@ -9,6 +9,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.guibilar.financeinsights.FakeAlertsApi
@@ -61,7 +62,7 @@ class TabletShellTest {
         compose.waitForIdle()
         compose.onNodeWithText("Money").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Transactions").performClick()
+        compose.onNodeWithText("Transactions").performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue("a centred column", bounds("Search descriptions and notes").left > 200.dp)
         shoot("tablet-transactions")

@@ -1,0 +1,38 @@
+{
+  "limit": 100000,
+  "groups": [
+    {
+      "issuer": "EQ Bank",
+      "plan": "None",
+      "count": 1,
+      "value": 10873.31,
+      "maturityValue": 10925.4,
+      "overLimit": 0,
+      "gicIds": [
+        "7c1f0b2a-1d4e-4f6a-9b8c-0a1b2c3d4e01"
+      ]
+    },
+    {
+      "issuer": "Oaken Financial",
+      "plan": "None",
+      "count": 1,
+      "value": 16107.3,
+      "maturityValue": 17165.77,
+      "overLimit": 0,
+      "gicIds": [
+        "7c1f0b2a-1d4e-4f6a-9b8c-0a1b2c3d4e02"
+      ]
+    },
+    {
+      "issuer": "Tangerine",
+      "plan": "None",
+      "count": 1,
+      "value": 5065.04,
+      "maturityValue": 5195,
+      "overLimit": 0,
+      "gicIds": [
+        "7c1f0b2a-1d4e-4f6a-9b8c-0a1b2c3d4e03"
+      ]
+    }
+  ]
+}

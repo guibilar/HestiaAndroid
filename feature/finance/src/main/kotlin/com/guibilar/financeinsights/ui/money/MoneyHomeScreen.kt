@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Autorenew
@@ -45,6 +46,7 @@ import com.guibilar.financeinsights.ui.AccountsRoute
 import com.guibilar.financeinsights.ui.BudgetsRoute
 import com.guibilar.financeinsights.ui.CategoriesRoute
 import com.guibilar.financeinsights.ui.DashboardRoute
+import com.guibilar.financeinsights.ui.InvestmentsRoute
 import com.guibilar.financeinsights.ui.NetWorthRoute
 import com.guibilar.financeinsights.ui.ReviewRoute
 import com.guibilar.financeinsights.ui.RulesRoute
@@ -90,6 +92,7 @@ fun MoneyHomeScreen(
                     Group("Overview")
                     Entry(Icons.Outlined.Dashboard, "Dashboard", "The month at a glance, with charts") { open(DashboardRoute) }
                     Entry(Icons.AutoMirrored.Outlined.ShowChart, "Net worth", "What the accounts hold, less what the cards owe") { open(NetWorthRoute) }
+                    Entry(Icons.AutoMirrored.Outlined.TrendingUp, "Investments", "GICs: what they are worth, and when each one comes back") { open(InvestmentsRoute) }
                     Entry(Icons.Outlined.CalendarMonth, "Review", "A month or a year against the one before") { open(ReviewRoute()) }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     Group("Spending")
