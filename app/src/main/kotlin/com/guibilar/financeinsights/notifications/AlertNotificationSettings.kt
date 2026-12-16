@@ -52,7 +52,8 @@ class AlertNotificationSettings(context: Context) {
 
     /** Whether the alerts of [module] give notifications. A module with no switch here (a newer one) does. */
     fun notifies(module: String): Boolean = when (module) {
-        MONEY -> money.value
+        // The Subscriptions module's alerts (renewals, payments to review) are on the Money pages here.
+        MONEY, SUBSCRIPTIONS -> money.value
         DOCUMENTS -> documents.value
         TASKS -> tasks.value
         HOME -> home.value
@@ -117,6 +118,7 @@ class AlertNotificationSettings(context: Context) {
         const val TASKS = "Tasks"
         const val HOME = "Home"
         const val PEOPLE = "People"
+        const val SUBSCRIPTIONS = "Subscriptions"
 
         private const val KEY_ENABLED = "alertNotifications"
         private const val KEY_MONEY = "alertNotifications.Money"

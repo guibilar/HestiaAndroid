@@ -1,6 +1,9 @@
 package com.guibilar.financeinsights.core.api
 
 import com.guibilar.financeinsights.core.model.Account
+import com.guibilar.financeinsights.core.model.Subscription
+import com.guibilar.financeinsights.core.model.SubscriptionInput
+import com.guibilar.financeinsights.core.model.SubscriptionList
 import com.guibilar.financeinsights.core.model.Breakdown
 import com.guibilar.financeinsights.core.model.BreakdownInput
 import com.guibilar.financeinsights.core.model.Budget
@@ -77,6 +80,21 @@ interface FinanceApi {
     /** Subscriptions, bills and rent: payments that come again and again. */
     @GET("Reports/recurring")
     suspend fun recurring(): RecurringReport
+
+    /**
+     * The recurring payments with what the user decided about each (the Subscriptions module of Hestia.Api). A
+     * read-only user can call this one only.
+     */
+    @GET("subscriptions")
+    suspend fun subscriptions(): SubscriptionList
+
+    /** Tracks or ignores a recurring payment. 404 when Finance does not find it any more. */
+    @PUT("subscriptions/{id}")
+    suspend fun setSubscription(@Path("id") id: String, @Body input: SubscriptionInput): Subscription
+
+    /** Removes the decision: the payment is New again. */
+    @DELETE("subscriptions/{id}")
+    suspend fun resetSubscription(@Path("id") id: String)
 
     /** Where this month's spending is heading, and each monthly and yearly budget. */
     @GET("Reports/forecast")

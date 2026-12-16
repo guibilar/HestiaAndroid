@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import android.content.Intent
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -26,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +46,7 @@ fun AccountSettingsScreen(
     account: AccountInfo,
     onSignOut: suspend () -> Unit,
     contentPadding: PaddingValues,
+    canWrite: Boolean = false,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -57,6 +61,18 @@ fun AccountSettingsScreen(
             Text(account.server, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
             ChangePassword(model)
+            HorizontalDivider()
+            CalendarFeed(account.server)
+            if (canWrite) {
+                HorizontalDivider()
+                Text("Push notifications", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "The server sends new alerts to its ntfy topic. Send a test to check that your phone gets them.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = { model.sendTestPush() }, modifier = Modifier.fillMaxWidth()) { Text("Send a test notification") }
+            }
             HorizontalDivider()
             Text("Sessions", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(
@@ -87,6 +103,29 @@ fun AccountSettingsScreen(
             confirmLabel = "Sign out",
         )
     }
+}
+
+/** The address of the calendar feed (ICS), for a calendar app to subscribe to. */
+fun calendarFeedAddress(server: String): String = server.trimEnd('/') + "/api/calendar/feed.ics?token=YOUR_FEED_TOKEN"
+
+@Composable
+private fun CalendarFeed(server: String) {
+    val context = LocalContext.current
+    val address = calendarFeedAddress(server)
+    Text("Calendar feed", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Text(
+        "Subscribe to this address in a calendar app to see Hestia's events there. Replace YOUR_FEED_TOKEN with the feed token of the server.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    SelectionContainer { Text(address, style = MaterialTheme.typography.bodyMedium) }
+    OutlinedButton(
+        onClick = {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, address)
+            context.startActivity(Intent.createChooser(send, "Share the feed address"))
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Share the feed address") }
 }
 
 @Composable

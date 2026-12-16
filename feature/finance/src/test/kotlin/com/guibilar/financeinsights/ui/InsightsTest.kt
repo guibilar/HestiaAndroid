@@ -5,6 +5,8 @@ import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.core.logic.ReviewPeriod
 import com.guibilar.financeinsights.core.model.CategoryRuleInput
 import com.guibilar.financeinsights.core.model.Flow
+import com.guibilar.financeinsights.core.model.SubscriptionDecision
+import com.guibilar.financeinsights.core.model.SubscriptionInput
 import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
 import com.guibilar.financeinsights.ui.budgets.BudgetsViewModel
 import com.guibilar.financeinsights.ui.common.LoadState
@@ -54,18 +56,47 @@ class InsightsTest {
     }
 
     @Test
-    fun `the recurring payments load, and a failed refresh keeps them`() = runTest(dispatcher) {
+    fun `the subscriptions load in their groups, and a failed refresh keeps them`() = runTest(dispatcher) {
         val model = RecurringViewModel(api)
         advanceUntilIdle()
-        val report = (model.state.value as LoadState.Loaded).value
-        assertEquals(listOf("ENMAX", "NETFLIX", "SPOTIFY"), report.coming.map { it.name })
-        assertEquals(16.49, report.coming[1].priceChange!!.from, 0.0)
+        val list = (model.state.value as LoadState.Loaded).value
+        assertEquals(listOf("SPOTIFY"), list.toReview.map { it.name })
+        assertEquals(listOf("Netflix"), list.tracked.map { it.name })
+        assertEquals(listOf("LANDLORD"), list.ignored.map { it.name })
+        assertEquals(listOf("GYM"), list.stopped.map { it.name })
+        assertEquals(16.49, list.tracked[0].priceChange!!.from, 0.0)
 
-        api.failing += "recurring"
+        api.failing += "subscriptions"
         model.refresh()
         advanceUntilIdle()
-        assertEquals(report, (model.state.value as LoadState.Loaded).value)
+        assertEquals(list, (model.state.value as LoadState.Loaded).value)
         assertEquals(false, model.refreshing.value)
+    }
+
+    @Test
+    fun `tracking, ignoring and reviewing again send the decision`() = runTest(dispatcher) {
+        val model = RecurringViewModel(api)
+        val messages = collect(model.messages)
+        advanceUntilIdle()
+        val list = (model.state.value as LoadState.Loaded).value
+        val spotify = list.toReview.single()
+
+        assertNull(model.track(spotify, " Spotify ", 7, ""))
+        advanceUntilIdle()
+        assertEquals(
+            "setSubscription" to (spotify.id to SubscriptionInput(SubscriptionDecision.Tracked, "Spotify", 7, null)),
+            api.sent.last(),
+        )
+        assertEquals(listOf("Netflix", "Spotify"), (model.state.value as LoadState.Loaded).value.tracked.map { it.name }.sorted())
+
+        model.ignore(list.tracked.single())
+        advanceUntilIdle()
+        assertEquals("setSubscription" to (list.tracked.single().id to SubscriptionInput(SubscriptionDecision.Ignored)), api.sent.last())
+
+        model.reset(list.ignored.single())
+        advanceUntilIdle()
+        assertEquals("resetSubscription" to list.ignored.single().id, api.sent.last())
+        assertEquals(listOf("Tracking “Spotify”", "Ignored “Netflix”"), messages)
     }
 
     @Test

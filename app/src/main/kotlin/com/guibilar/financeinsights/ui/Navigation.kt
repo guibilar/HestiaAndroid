@@ -653,7 +653,10 @@ fun MainScreen(
                         }
                     }
                     composable<AccountSettingsRoute> {
-                        AccountSettingsScreen(viewModel { AccountSettingsViewModel(client.auth) }, account, onSignOut, padding, onBack = { nav.popBackStack() })
+                        AccountSettingsScreen(
+                            viewModel { AccountSettingsViewModel(client.auth, client.api<AlertsApi>()) }, account, onSignOut, padding,
+                            canWrite = canWrite, onBack = { nav.popBackStack() },
+                        )
                     }
                 }
             }

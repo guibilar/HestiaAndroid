@@ -100,6 +100,8 @@ fun todayDestination(link: String?): TodayDestination? {
         path == "/journal" -> TodayDestination.Journal(queryValue(query, "day"))
         path == "/calendar" -> TodayDestination.Calendar(queryValue(query, "day"), queryValue(query, "event"))
         path == "/inbox" -> TodayDestination.Inbox
+        // The Subscriptions module (renewal reminders, payments to review): its page is in Money.
+        path == "/subscriptions" -> TodayDestination.Money(MoneyLink.Subscriptions)
         else -> fallback
     }
 }

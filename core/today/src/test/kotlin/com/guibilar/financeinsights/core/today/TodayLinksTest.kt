@@ -21,6 +21,9 @@ class TodayLinksTest {
     fun `price changes open the subscriptions`() = assertEquals(Money(MoneyLink.Subscriptions), todayDestination("/money/subscriptions"))
 
     @Test
+    fun `the Subscriptions alerts open the subscriptions`() = assertEquals(Money(MoneyLink.Subscriptions), todayDestination("/subscriptions"))
+
+    @Test
     fun `unsorted transactions open the rules`() = assertEquals(Money(MoneyLink.Rules), todayDestination("/money/rules#unsorted"))
 
     // The other finance pages of the web app.

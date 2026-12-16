@@ -3,10 +3,12 @@ package com.guibilar.financeinsights.ui
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -73,13 +75,43 @@ class InsightsScreensTest {
         val model = RecurringViewModel(api)
         show { RecurringScreen(model, PaddingValues(), onBack = {}, openTransactions = { opened = it }) }
 
-        compose.onNodeWithText("$113.34").assertExists()
+        compose.onAllNodesWithText("To review")[0].assertExists()
+        compose.onAllNodesWithText("$18.99")[0].assertExists()
         compose.onNodeWithText("Up from $16.49").assertExists()
-        compose.onNodeWithText("~$82.36").assertExists()
+        compose.onNodeWithText("Reminder: 3 days before").assertExists()
         shoot("subscriptions")
 
-        compose.onNodeWithText("NETFLIX").performClick()
+        // A tracked one opens the transactions of its merchant, not of the name that the user gave it.
+        compose.onNodeWithText("Netflix").performClick()
         assertEquals("NETFLIX", opened)
+    }
+
+    @Test
+    fun subscriptionTrack() {
+        val model = RecurringViewModel(api)
+        show { RecurringScreen(model, PaddingValues(), onBack = {}, openTransactions = {}) }
+
+        compose.onAllNodesWithText("Track")[0].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Track SPOTIFY").assertExists()
+        shoot("subscription-track")
+        compose.onAllNodesWithText("Track").onLast().performClick()
+        compose.waitForIdle()
+        assertEquals("setSubscription", api.sent.last().first)
+    }
+
+    @Test
+    fun subscriptionsReadOnly() {
+        val model = RecurringViewModel(api)
+        show {
+            CompositionLocalProvider(LocalFinanceCanWrite provides false) {
+                RecurringScreen(model, PaddingValues(), onBack = {}, openTransactions = {})
+            }
+        }
+
+        compose.onNodeWithText("SPOTIFY").assertExists()
+        compose.onNodeWithText("Track").assertDoesNotExist()
+        compose.onNodeWithText("Ignore").assertDoesNotExist()
     }
 
     @Test

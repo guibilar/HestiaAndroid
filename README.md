@@ -196,11 +196,18 @@ The finance pages:
 - **Net worth:** what the accounts and investments hold, less what the cards owe, over the last twelve months, with
   each account's latest balance.
 - **Subscriptions** (payments that come again and again, what they cost and when the next is due) and **Review** (a
-  month or a year against the one before).
+  month or a year against the one before). The list comes from the server's Subscriptions module
+  (`GET /api/subscriptions`), in groups: To review, Tracked, Ignored and Stopped. "Track" opens a sheet for a name,
+  a reminder (none, or 1 to 14 days before the charge) and notes (`PUT /api/subscriptions/{id}`). "Ignore" hides a
+  payment from the reminders. "Review again" forgets the choice (`DELETE /api/subscriptions/{id}`). With read-only
+  access, the actions are hidden.
 - Setup: **Accounts** (type, statement format, balances, and for a TFSA, RRSP or FHSA the year's contribution room),
   **Categories**, **Tags** and **Rules** (category rules in order, which you can drag; flow rules; and "Sort them" for
   the merchants no rule names).
-- Settings and your account (change the password, sign out everywhere else, sign out) are on the Modules page.
+- Settings and your account (change the password, sign out everywhere else, sign out) are on the Modules page. The
+  account page also shows the **calendar feed** address (`<server>/api/calendar/feed.ics?token=YOUR_FEED_TOKEN`)
+  with a Share button, and, with write access, **Send a test notification** (`POST /api/alerts/push/test`), which
+  checks the server's ntfy push.
 - **Settings:**
   - colours from the wallpaper;
   - a lock on opening (fingerprint, face or the phone's PIN, again after a minute away);
@@ -211,7 +218,8 @@ The finance pages:
     Tailscale, and shows a notification for each new alert: a budget over its limit, a price change, statements to
     import, unsorted transactions, a document that expires, an overdue task, a warranty that ends. More than 3 new
     alerts give one summary. A notification goes away when its alert is resolved. A tap opens the alert's page, as on
-    Today. A switch per module (Money, Documents, Tasks, Home, People). The first poll after install, sign-in, or turning it on only notes the open alerts and notifies
+    Today. A switch per module (Money, Documents, Tasks, Home, People); the Subscriptions alerts (renewals, new
+    subscriptions) follow the Money switch, and their link opens Subscriptions. The first poll after install, sign-in, or turning it on only notes the open alerts and notifies
     nothing. "Hide amounts" hides the amounts in these notifications too, and with the app lock on the lock screen
     shows only the kind of alert.
   - Budgets nearly used up (80%) are a server alert since T71. The old local "Budget warnings" switch is gone: if it

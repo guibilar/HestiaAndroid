@@ -3,6 +3,7 @@ package com.guibilar.financeinsights.core.today
 import com.guibilar.financeinsights.core.logic.DataChanges
 import kotlinx.serialization.Serializable
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Query
 import java.util.concurrent.atomic.AtomicLong
 
@@ -18,6 +19,13 @@ interface AlertsApi {
      */
     @GET("alerts")
     suspend fun alerts(@Query("refresh") refresh: Boolean? = null): AlertsDto
+
+    /**
+     * Sends a test push notification to the server's ntfy topic. A 400 says why it can't (push is off, or the topic
+     * is missing); the field is "push".
+     */
+    @POST("alerts/push/test")
+    suspend fun sendTestPush()
 }
 
 // The answer of GET /api/alerts (Hestia.Api, module Alerts; contract Hestia.Modules.Alerts.Contracts, AlertList). An enum
