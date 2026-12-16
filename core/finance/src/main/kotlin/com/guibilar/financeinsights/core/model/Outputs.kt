@@ -154,6 +154,8 @@ data class Transaction(
     val accountType: AccountType? = null,
     val flow: Flow = Flow.Spending,
     val flowLocked: Boolean = false,
+    /** A transfer whose other side is not in Hestia, and that is right: the unmatched transfers leave it out. */
+    val transferChecked: Boolean = false,
     val budgetId: String? = null,
     val budget: BudgetReference? = null,
     /** A note of one's own. */

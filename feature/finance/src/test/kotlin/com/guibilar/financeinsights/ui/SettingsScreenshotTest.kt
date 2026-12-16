@@ -16,6 +16,9 @@ import com.guibilar.financeinsights.ui.settings.CategoriesViewModel
 import com.guibilar.financeinsights.ui.settings.RulesScreen
 import com.guibilar.financeinsights.ui.settings.RulesViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onAllNodesWithText
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,5 +80,16 @@ class SettingsScreenshotTest {
         shoot("accounts")
         compose.onNodeWithText("Neo card").performClick()
         shoot("account-sheet")
+    }
+
+    @Test
+    fun unmatchedTransfers() {
+        val model = AccountsViewModel(api, today = { LocalDate.of(2026, 10, 14) })
+        show { AccountsScreen(model, PaddingValues()) {} }
+        compose.onNodeWithText("Check them").performScrollTo().performClick()
+        shoot("unmatched-transfers")
+        compose.onAllNodesWithText("OK")[0].performClick()
+        compose.waitForIdle()
+        assertEquals("setTransferChecked" to ("ut-1" to true), api.sent.single())
     }
 }

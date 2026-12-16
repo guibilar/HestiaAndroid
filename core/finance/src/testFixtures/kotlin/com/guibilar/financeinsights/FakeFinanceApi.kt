@@ -11,7 +11,9 @@ import com.guibilar.financeinsights.core.model.SubscriptionList
 import com.guibilar.financeinsights.core.model.ReviewReport
 import com.guibilar.financeinsights.core.model.SpendingForecast
 import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
+import com.guibilar.financeinsights.core.model.TransferCheck
 import com.guibilar.financeinsights.core.model.UncategorisedReport
+import com.guibilar.financeinsights.core.model.UnmatchedTransfersReport
 import com.guibilar.financeinsights.core.model.Account
 import com.guibilar.financeinsights.core.model.Breakdown
 import com.guibilar.financeinsights.core.model.BreakdownInput
@@ -176,6 +178,19 @@ class FakeFinanceApi : FinanceApi {
         reviewRequests += year to month
         check("review")
         return if (year != null && month == null) fixture("review-year") else fixture("review-month")
+    }
+    /** What the unmatched transfers give instead of the recorded ones. */
+    var unmatchedReport: UnmatchedTransfersReport? = null
+    /** The includeChecked of each unmatched transfers request. */
+    val unmatchedRequests = mutableListOf<Boolean>()
+    override suspend fun unmatchedTransfers(includeChecked: Boolean): UnmatchedTransfersReport {
+        unmatchedRequests += includeChecked
+        check("unmatchedTransfers")
+        return unmatchedReport ?: fixture("unmatched-transfers")
+    }
+    override suspend fun setTransferChecked(id: String, check: TransferCheck) = write("setTransferChecked", id to check.checked) {
+        val unmatched = fixture<UnmatchedTransfersReport>("unmatched-transfers").transfers.first().transaction
+        unmatched.copy(id = id, transferChecked = check.checked)
     }
     override suspend fun bulkUpdate(update: TransactionBulkUpdate) = write("bulkUpdate", update) { BulkUpdateResult(update.transactionIds.size) }
 

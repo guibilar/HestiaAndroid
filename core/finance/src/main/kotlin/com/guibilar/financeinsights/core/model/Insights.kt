@@ -78,6 +78,32 @@ data class BudgetForecast(
     val projectedPercentage: Double,
 )
 
+/**
+ * Transfers with no other side: no row of the same amount, the other way, on another account, within [windowDays]
+ * days. A statement not imported yet, a row that is no transfer, or money to an account that Hestia doesn't track.
+ */
+@Serializable
+data class UnmatchedTransfersReport(
+    val windowDays: Int = 5,
+    /** Newest first. */
+    val transfers: List<UnmatchedTransfer> = emptyList(),
+    /** Marked as checked: left out of [transfers] unless asked for. */
+    val checkedCount: Int = 0,
+)
+
+@Serializable
+data class UnmatchedTransfer(
+    val transaction: Transaction,
+    /** Within the window before today: the other side can still arrive. */
+    val recent: Boolean = false,
+    /** A row that fits but isn't counted as a transfer (a card payment counted as a refund, say). */
+    val possibleMatch: Transaction? = null,
+)
+
+/** Marks a transfer with no other side as checked, or takes the mark off. */
+@Serializable
+data class TransferCheck(val checked: Boolean)
+
 /** Merchants whose spending landed in Other because no rule names them. */
 @Serializable
 data class UncategorisedReport(

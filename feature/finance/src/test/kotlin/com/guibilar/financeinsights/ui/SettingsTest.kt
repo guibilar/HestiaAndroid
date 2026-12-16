@@ -6,7 +6,11 @@ import com.guibilar.financeinsights.core.api.ApiError
 import com.guibilar.financeinsights.core.model.AccountUpdate
 import com.guibilar.financeinsights.core.model.CategoryRuleInput
 import com.guibilar.financeinsights.core.model.StatementFormat
+import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
+import com.guibilar.financeinsights.core.model.Flow
 import com.guibilar.financeinsights.core.model.UncategorisedReport
+import com.guibilar.financeinsights.core.model.UnmatchedTransfersReport
+import com.guibilar.financeinsights.ui.settings.unmatchedSummary
 import com.guibilar.financeinsights.ui.common.LoadState
 import com.guibilar.financeinsights.ui.common.UiMessage
 import com.guibilar.financeinsights.ui.settings.AccountsViewModel
@@ -111,5 +115,62 @@ class SettingsTest {
 
         assertEquals("\"Chequing\" has 3 transactions (deleted ones included); only an empty account can be deleted.", messages.single().text)
         assertNull(model.update(account, AccountUpdate("Chequing", StatementFormat.Neo)))
+    }
+
+    @Test
+    fun `the accounts load the transfers with no other side, and the checked ones on request`() = runTest(dispatcher) {
+        val model = AccountsViewModel(api, today = { LocalDate.of(2026, 10, 14) })
+        advanceUntilIdle()
+
+        val report = model.unmatched.value!!
+        assertEquals(3, report.transfers.size)
+        assertEquals("3 transfers have no other side.", unmatchedSummary(report))
+        assertEquals(Flow.Refund, report.transfers[1].possibleMatch?.flow)
+
+        model.showChecked(true)
+        advanceUntilIdle()
+
+        assertEquals(listOf(false, true), api.unmatchedRequests)
+        assertEquals(true, model.showChecked.value)
+    }
+
+    @Test
+    fun `marking a transfer as checked, or making its match a transfer, says so and loads the list again`() = runTest(dispatcher) {
+        val model = AccountsViewModel(api, today = { LocalDate.of(2026, 10, 14) })
+        val messages = messages(model)
+        advanceUntilIdle()
+        val rows = model.unmatched.value!!.transfers
+
+        assertNull(model.setTransferChecked(rows[0].transaction, true))
+        assertNull(model.makeTransfer(rows[1].possibleMatch!!))
+        advanceUntilIdle()
+
+        assertEquals("setTransferChecked" to ("ut-1" to true), api.sent[0])
+        assertEquals("bulkUpdate" to TransactionBulkUpdate(listOf("ut-2m"), flow = Flow.Transfer), api.sent[1])
+        assertEquals(
+            listOf(
+                "“Internet Banking INTERNET TRANSFER 000000123456” is checked: it isn't listed any more",
+                "“PAYMENT TO CREDIT” now counts as a transfer",
+            ),
+            messages.map { it.text },
+        )
+        assertEquals(3, api.unmatchedRequests.size)
+    }
+
+    @Test
+    fun `a refused mark says why, and a failed list stays hidden`() = runTest(dispatcher) {
+        api.failing += "unmatchedTransfers"
+        val model = AccountsViewModel(api, today = { LocalDate.of(2026, 10, 14) })
+        advanceUntilIdle()
+        assertNull(model.unmatched.value)
+
+        api.failing -= "unmatchedTransfers"
+        model.reload()
+        advanceUntilIdle()
+        val row = model.unmatched.value!!.transfers.first()
+        api.refusing["setTransferChecked"] = ApiError.Http(400, "Bad Request", "Only a transfer can be marked as checked.", null, emptyMap())
+
+        assertEquals("Only a transfer can be marked as checked.", model.setTransferChecked(row.transaction, true))
+        assertEquals("Every transfer has its other side.", unmatchedSummary(UnmatchedTransfersReport(checkedCount = 2)))
     }
 }

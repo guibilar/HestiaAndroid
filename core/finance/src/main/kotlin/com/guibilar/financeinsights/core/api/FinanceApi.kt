@@ -49,7 +49,9 @@ import com.guibilar.financeinsights.core.model.RecurringReport
 import com.guibilar.financeinsights.core.model.ReviewReport
 import com.guibilar.financeinsights.core.model.SpendingForecast
 import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
+import com.guibilar.financeinsights.core.model.TransferCheck
 import com.guibilar.financeinsights.core.model.UncategorisedReport
+import com.guibilar.financeinsights.core.model.UnmatchedTransfersReport
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Body
@@ -108,6 +110,14 @@ interface FinanceApi {
     suspend fun forecast(): SpendingForecast
 
     /** Merchants left in Other because no rule names them. */
+    /** Transfers with no other side; the ones marked as checked too when [includeChecked]. */
+    @GET("Reports/unmatched-transfers")
+    suspend fun unmatchedTransfers(@Query("includeChecked") includeChecked: Boolean = false): UnmatchedTransfersReport
+
+    /** Marks a transfer with no other side as checked (the list leaves it out), or takes the mark off. */
+    @PUT("Transaction/{id}/TransferChecked")
+    suspend fun setTransferChecked(@Path("id") id: String, @Body check: TransferCheck): Transaction
+
     @GET("Reports/uncategorised")
     suspend fun uncategorised(): UncategorisedReport
 
