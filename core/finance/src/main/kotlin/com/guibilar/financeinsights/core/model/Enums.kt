@@ -23,7 +23,24 @@ enum class RegisteredPlan(val label: String) {
 
 /** How a bank lays out its statement files; Manual accounts have none, their transactions are added by hand. */
 @Serializable
-enum class StatementFormat { Cibc, Neo, Wealthsimple, Manual }
+enum class StatementFormat {
+    Cibc, Neo, Wealthsimple, Manual,
+
+    /** EQ Bank's CSV export: a header line, one signed amount, and the balance after each row. */
+    EqBank,
+
+    /**
+     * A format of a newer server that this app does not know yet. The server still reads the account's files. The app
+     * never sends it: an edit leaves the format as it is.
+     */
+    Other,
+    ;
+
+    companion object {
+        /** What an account can be set to, in the form's order: the banks, then "No files". */
+        val choices = listOf(Cibc, EqBank, Neo, Wealthsimple, Manual)
+    }
+}
 
 @Serializable
 enum class TransactionType { Credit, Debit }

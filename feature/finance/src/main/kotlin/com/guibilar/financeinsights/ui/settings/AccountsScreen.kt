@@ -205,7 +205,7 @@ fun AccountsScreen(model: AccountsViewModel, contentPadding: PaddingValues, onBa
             account = account,
             onSave = { input ->
                 if (account == null) model.add(input)
-                else model.update(account, AccountUpdate(input.name, input.format, input.plan, input.contributionRoom, input.contributionRoomYear))
+                else model.update(account, AccountUpdate(input.name, input.format.takeIf { it != StatementFormat.Other }, input.plan, input.contributionRoom, input.contributionRoomYear))
             },
             onDelete = { deleting = it },
             onDismiss = {
@@ -293,9 +293,17 @@ private fun AccountSheet(
             )
             Text("Statement files", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatementFormat.entries.forEach { option ->
+                StatementFormat.choices.forEach { option ->
                     FilterChip(format == option, onClick = { format = option }, label = { Text(formatLabel(option)) })
                 }
+            }
+            if (format == StatementFormat.Other) {
+                Text(
+                    "This account reads a format that this version of the app does not know. Its imports still work. " +
+                        "Leave it as it is, or choose a format above.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             if (type.holdsSavings) {
                 Text("Registered plan", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
