@@ -15,12 +15,17 @@ import com.guibilar.financeinsights.core.model.CategoryInput
 import com.guibilar.financeinsights.core.model.CategoryRule
 import com.guibilar.financeinsights.core.model.CategoryRuleInput
 import com.guibilar.financeinsights.core.model.CategoryRuleMove
+import com.guibilar.financeinsights.core.model.Flow
 import com.guibilar.financeinsights.core.model.FlowRule
 import com.guibilar.financeinsights.core.model.FlowRuleInput
 import com.guibilar.financeinsights.core.model.NetWorthReport
 import com.guibilar.financeinsights.core.model.Tag
 import com.guibilar.financeinsights.core.model.TagInput
+import com.guibilar.financeinsights.core.model.Transaction
+import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
+import com.guibilar.financeinsights.core.model.TransferCheck
 import com.guibilar.financeinsights.core.model.UncategorisedReport
+import com.guibilar.financeinsights.core.model.UnmatchedTransfersReport
 import com.guibilar.financeinsights.ui.common.LoadState
 import com.guibilar.financeinsights.ui.common.load
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -204,6 +209,14 @@ class AccountsViewModel(private val api: FinanceApi, val today: () -> java.time.
     private val _state = MutableStateFlow<LoadState<List<Account>>>(LoadState.Loading)
     val state: StateFlow<LoadState<List<Account>>> = _state.asStateFlow()
 
+    // Before init: reload() reads them, and an immediate dispatcher runs it during construction.
+    private val _unmatched = MutableStateFlow<UnmatchedTransfersReport?>(null)
+    /** Transfers with no other side; null until loaded (a failure leaves the last one, or nothing). */
+    val unmatched: StateFlow<UnmatchedTransfersReport?> = _unmatched.asStateFlow()
+    private val _showChecked = MutableStateFlow(false)
+    /** Whether the transfers marked as checked are listed too. */
+    val showChecked: StateFlow<Boolean> = _showChecked.asStateFlow()
+
     init {
         reload()
     }
@@ -212,7 +225,33 @@ class AccountsViewModel(private val api: FinanceApi, val today: () -> java.time.
 
     fun reload() {
         viewModelScope.launch { _state.value = load("Could not load the accounts.") { api.accounts() } }
+        loadUnmatched()
     }
+
+    private fun loadUnmatched() {
+        viewModelScope.launch {
+            apiCall { api.unmatchedTransfers(_showChecked.value) }.getOrNull()?.let { _unmatched.value = it }
+        }
+    }
+
+    fun showChecked(show: Boolean) {
+        _showChecked.value = show
+        loadUnmatched()
+    }
+
+    /** Marks a transfer whose other side is not in Hestia as checked, or lists it again; null when done, or why not. */
+    suspend fun setTransferChecked(transaction: Transaction, checked: Boolean): String? =
+        change("Could not change the transfer.", { api.setTransferChecked(transaction.id, TransferCheck(checked)) }) {
+            loadUnmatched()
+            say(if (checked) "“${transaction.description}” is checked: it isn't listed any more" else "“${transaction.description}” is listed again")
+        }
+
+    /** Makes a possible other side (counted as something else) a transfer; null when done, or why not. */
+    suspend fun makeTransfer(match: Transaction): String? =
+        change("Could not make “${match.description}” a transfer.", { api.bulkUpdate(TransactionBulkUpdate(listOf(match.id), flow = Flow.Transfer)) }) {
+            loadUnmatched()
+            say("“${match.description}” now counts as a transfer")
+        }
 
     suspend fun add(input: AccountInput): String? = change("Could not add the account.", { api.addAccount(input) }) {
         reload()

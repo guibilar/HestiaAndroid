@@ -1,0 +1,117 @@
+{
+  "windowDays": 5,
+  "checkedCount": 1,
+  "transfers": [
+    {
+      "transaction": {
+        "id": "ut-1",
+        "date": "2026-10-01T00:00:00Z",
+        "description": "Internet Banking INTERNET TRANSFER 000000123456",
+        "amount": 500.0,
+        "category": {
+          "id": "7d3c9f2a-6b1e-4f08-a5c4-2e9b0d1c7b00",
+          "name": "Other",
+          "color": "#8A8A8A"
+        },
+        "categoryLocked": false,
+        "hidden": false,
+        "transactionType": "Debit",
+        "accountId": "5b0c4b8e-3f5e-4c1a-9d53-0c2f7a1e8a01",
+        "accountName": "Chequing",
+        "accountType": "Chequing",
+        "flow": "Transfer",
+        "flowLocked": false,
+        "transferChecked": false,
+        "budgetId": null,
+        "budget": null,
+        "note": null,
+        "tags": [],
+        "gicId": null
+      },
+      "recent": true,
+      "possibleMatch": null
+    },
+    {
+      "transaction": {
+        "id": "ut-2",
+        "date": "2026-09-22T00:00:00Z",
+        "description": "Internet Banking FULFILL REQUEST",
+        "amount": 320.0,
+        "category": {
+          "id": "7d3c9f2a-6b1e-4f08-a5c4-2e9b0d1c7b00",
+          "name": "Other",
+          "color": "#8A8A8A"
+        },
+        "categoryLocked": false,
+        "hidden": false,
+        "transactionType": "Debit",
+        "accountId": "5b0c4b8e-3f5e-4c1a-9d53-0c2f7a1e8a01",
+        "accountName": "Chequing",
+        "accountType": "Chequing",
+        "flow": "Transfer",
+        "flowLocked": false,
+        "transferChecked": false,
+        "budgetId": null,
+        "budget": null,
+        "note": null,
+        "tags": [],
+        "gicId": null
+      },
+      "recent": false,
+      "possibleMatch": {
+        "id": "ut-2m",
+        "date": "2026-09-23T00:00:00Z",
+        "description": "PAYMENT TO CREDIT",
+        "amount": 320.0,
+        "category": {
+          "id": "7d3c9f2a-6b1e-4f08-a5c4-2e9b0d1c7b00",
+          "name": "Other",
+          "color": "#8A8A8A"
+        },
+        "categoryLocked": false,
+        "hidden": false,
+        "transactionType": "Credit",
+        "accountId": "01a0ebd1-f974-7a2c-9d43-74d875836e78",
+        "accountName": "Neo card",
+        "accountType": "CreditCard",
+        "flow": "Refund",
+        "flowLocked": false,
+        "transferChecked": false,
+        "budgetId": null,
+        "budget": null,
+        "note": null,
+        "tags": [],
+        "gicId": null
+      }
+    },
+    {
+      "transaction": {
+        "id": "ut-3",
+        "date": "2026-09-01T00:00:00Z",
+        "description": "Interest",
+        "amount": 4.12,
+        "category": {
+          "id": "7d3c9f2a-6b1e-4f08-a5c4-2e9b0d1c7b00",
+          "name": "Other",
+          "color": "#8A8A8A"
+        },
+        "categoryLocked": false,
+        "hidden": false,
+        "transactionType": "Credit",
+        "accountId": "5b0c4b8e-3f5e-4c1a-9d53-0c2f7a1e8a02",
+        "accountName": "Savings",
+        "accountType": "Savings",
+        "flow": "Transfer",
+        "flowLocked": false,
+        "transferChecked": false,
+        "budgetId": null,
+        "budget": null,
+        "note": null,
+        "tags": [],
+        "gicId": null
+      },
+      "recent": false,
+      "possibleMatch": null
+    }
+  ]
+}

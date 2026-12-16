@@ -124,6 +124,9 @@ fun AccountsScreen(model: AccountsViewModel, contentPadding: PaddingValues, onBa
     var adding by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberOpenItem(accounts) { it.id }
     var balancesOf by rememberOpenItem(accounts) { it.id }
+    val unmatched by model.unmatched.collectAsState()
+    val showChecked by model.showChecked.collectAsState()
+    var reviewingTransfers by rememberSaveable { mutableStateOf(false) }
 
     val canWrite = LocalFinanceCanWrite.current
     SettingsScaffold("Accounts", onBack, contentPadding, model.messages, addLabel = if (canWrite) "New account" else null, onAdd = { adding = true }) {
@@ -194,6 +197,9 @@ fun AccountsScreen(model: AccountsViewModel, contentPadding: PaddingValues, onBa
                         }
                         HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     }
+                    unmatched?.takeIf { it.transfers.isNotEmpty() || it.checkedCount > 0 }?.let { report ->
+                        item(key = "unmatched") { UnmatchedTransfersCard(report) { reviewingTransfers = true } }
+                    }
                 }
             }
         }
@@ -216,6 +222,10 @@ fun AccountsScreen(model: AccountsViewModel, contentPadding: PaddingValues, onBa
         )
     }
     balancesOf?.let { account -> BalancesSheet(account, model, onDismiss = { balancesOf = null }) }
+    val report = unmatched
+    if (reviewingTransfers && report != null) {
+        UnmatchedTransfersSheet(report, showChecked, model, canWrite, onDismiss = { reviewingTransfers = false })
+    }
     deleting?.let { account ->
         ConfirmDelete(
             "Delete “${account.name}”?",

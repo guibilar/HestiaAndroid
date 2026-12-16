@@ -210,7 +210,9 @@ The finance pages:
   a reminder (none, or 1 to 14 days before the charge) and notes (`PUT /api/subscriptions/{id}`). "Ignore" hides a
   payment from the reminders. "Review again" forgets the choice (`DELETE /api/subscriptions/{id}`). With read-only
   access, the actions are hidden.
-- Setup: **Accounts** (type, statement format, balances, and for a TFSA, RRSP or FHSA the year's contribution room),
+- Setup: **Accounts** (type, statement format, balances, for a TFSA, RRSP or FHSA the year's contribution room, and
+  the transfers with no other side: "OK" for one whose other side is not in Hestia, "Make it a transfer" for a
+  possible match),
   **Categories**, **Tags** and **Rules** (category rules in order, which you can drag; flow rules; and "Sort them" for
   the merchants no rule names).
 - Settings and your account (change the password, sign out everywhere else, sign out) are on the Modules page. The
