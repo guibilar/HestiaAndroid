@@ -42,7 +42,8 @@ data class Account(
     val id: String,
     val name: String,
     val type: AccountType,
-    val format: StatementFormat,
+    /** [StatementFormat.Other] for a format that this app does not know, so that the list still loads. */
+    val format: StatementFormat = StatementFormat.Other,
     /** Deleted (hidden) transactions included: only an account with none can be deleted. */
     val transactionCount: Int = 0,
     /** The day of its latest transaction (deleted ones included), "2026-09-30T00:00:00Z"; null without any. */

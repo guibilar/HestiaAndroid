@@ -116,7 +116,7 @@ fun ImportSheet(
         ) {
             Text("Import statements", style = MaterialTheme.typography.titleLarge)
             Text(
-                "CSV exports from your bank, or Neo or Wealthsimple monthly PDF statements, one or several at a time. Transactions imported before are skipped, so overlapping statements are fine.",
+                "CSV exports from your bank (CIBC, EQ Bank, Neo Financial), or Neo or Wealthsimple monthly PDF statements, one or several at a time. Transactions imported before are skipped, so overlapping statements are fine.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

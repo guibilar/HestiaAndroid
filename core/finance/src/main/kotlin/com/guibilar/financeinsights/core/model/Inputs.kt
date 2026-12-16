@@ -199,7 +199,8 @@ data class AccountInput(
 @Serializable
 data class AccountUpdate(
     val name: String,
-    val format: StatementFormat,
+    /** Null leaves it as it is (for a format that this app does not know). */
+    val format: StatementFormat?,
     /** None clears it and its room. */
     val plan: RegisteredPlan? = null,
     val contributionRoom: Double? = null,

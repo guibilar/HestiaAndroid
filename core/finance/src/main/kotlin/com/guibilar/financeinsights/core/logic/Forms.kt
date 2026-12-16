@@ -171,6 +171,8 @@ fun formatLabel(format: StatementFormat) = when (format) {
     StatementFormat.Neo -> "Neo Financial"
     StatementFormat.Wealthsimple -> "Wealthsimple"
     StatementFormat.Manual -> "No files (add by hand)"
+    StatementFormat.EqBank -> "EQ Bank"
+    StatementFormat.Other -> "Another format"
 }
 
 fun accountTypeLabel(type: AccountType) = when (type) {
