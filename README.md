@@ -284,7 +284,7 @@ CI keeps the uploads small and short:
 
 A failed upload does not fail the run. The step **Warn about failed uploads** then writes a warning annotation
 (`Artifact upload failed`). The usual cause is a full quota. To free space, delete old artifacts in the
-**Actions** tab, or with `gh api -X DELETE repos/guibilar/PersonalFinanceInsightsAndroid/actions/artifacts/<id>`.
+**Actions** tab, or with `gh api -X DELETE repos/guibilar/HestiaAndroid/actions/artifacts/<id>`.
 Each new upload step must set `retention-days` and `continue-on-error: true`, and the warning step must name it.
 
 ### Screenshots
@@ -310,7 +310,7 @@ git, in `<module>/screenshots/`. CI fails when an image is not the same as its r
 ### CI annotations
 
 CI writes its results as annotations, so you can see them on the run page (and with
-`gh api repos/guibilar/PersonalFinanceInsightsAndroid/check-runs/<id>/annotations`) without the logs or artifacts.
+`gh api repos/guibilar/HestiaAndroid/check-runs/<id>/annotations`) without the logs or artifacts.
 The steps run also when the tests fail.
 
 | Annotation | Step | Contents |
