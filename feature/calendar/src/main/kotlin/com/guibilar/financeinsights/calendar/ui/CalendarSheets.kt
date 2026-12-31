@@ -33,6 +33,7 @@ import com.guibilar.financeinsights.core.calendar.CalendarImportItem
 import com.guibilar.financeinsights.core.calendar.CalendarImportResult
 import com.guibilar.financeinsights.core.calendar.REPEAT_PRESETS
 import com.guibilar.financeinsights.core.calendar.calendarDay
+import com.guibilar.financeinsights.core.calendar.eventZone
 import com.guibilar.financeinsights.core.calendar.importChanges
 import com.guibilar.financeinsights.core.calendar.importSummary
 import com.guibilar.financeinsights.core.calendar.isoMoment
@@ -98,7 +99,7 @@ fun EventSheet(
         val rrule = if (repeat == CUSTOM) event?.repeat else joinRepeat(repeat, repeatUntil, allDay, zone)
         return if (allDay) {
             CalendarEventRequest(
-                name, true, startDate = startDay.toString(), endDate = last.toString(), timeZone = zone.id,
+                name, true, startDate = startDay.toString(), endDate = last.toString(), timeZone = eventZone(event, allDay, zone),
                 location = location.trim().ifEmpty { null }, notes = notes.trim().ifEmpty { null }, repeat = rrule,
             )
         } else {
@@ -106,7 +107,7 @@ fun EventSheet(
             val endsAt = isoMoment(last, endTime, zone)
             if (moment(endsAt)!! < moment(startsAt)!!) return null.also { problem = "The end cannot be before the start." }
             CalendarEventRequest(
-                name, false, startsAt = startsAt, endsAt = endsAt, timeZone = zone.id,
+                name, false, startsAt = startsAt, endsAt = endsAt, timeZone = eventZone(event, allDay, zone),
                 location = location.trim().ifEmpty { null }, notes = notes.trim().ifEmpty { null }, repeat = rrule,
             )
         }
