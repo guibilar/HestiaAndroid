@@ -82,6 +82,16 @@ class CalendarRulesTest {
     }
 
     @Test
+    fun `a change keeps the time zone of the event`() {
+        val edmonton = ZoneId.of("America/Edmonton")
+        val tokyo = CalendarEvent("ev1", "Call", startsAt = "2026-10-20T00:00:00Z", timeZone = "Asia/Tokyo", repeat = "FREQ=WEEKLY;BYDAY=TU")
+        assertEquals("Asia/Tokyo", eventZone(tokyo, allDay = false, edmonton))
+        // A new event, and a whole-day event that gets a time.
+        assertEquals("America/Edmonton", eventZone(null, allDay = false, edmonton))
+        assertEquals("America/Edmonton", eventZone(tokyo.copy(allDay = true), allDay = false, edmonton))
+    }
+
+    @Test
     fun `a local time is a moment in its zone`() {
         assertEquals("2026-10-20T09:00-06:00", isoMoment(LocalDate.of(2026, 10, 20), LocalTime.of(9, 0), ZoneId.of("America/Edmonton")))
     }

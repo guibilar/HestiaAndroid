@@ -141,6 +141,13 @@ fun repeatText(repeat: String?, zone: ZoneId = ZoneId.systemDefault()): String? 
     return if (until != null) "$base until ${shortDayText(until)}" else base
 }
 
+/**
+ * The time zone to save an event with. A repeat runs on the local clock of its zone, so a change of [event] keeps it
+ * ("Tuesdays, 9 AM in Tokyo" stays so). A new event, or one that gets a time now, takes the phone's ([zone]).
+ */
+fun eventZone(event: CalendarEvent?, allDay: Boolean, zone: ZoneId = ZoneId.systemDefault()): String =
+    if (event != null && event.allDay == allDay) event.timeZone else zone.id
+
 /** The moment of a local day and time in [zone], as ISO 8601 (what the API takes). */
 fun isoMoment(day: LocalDate, time: LocalTime, zone: ZoneId = ZoneId.systemDefault()): String =
     day.atTime(time).atZone(zone).toOffsetDateTime().toString()
