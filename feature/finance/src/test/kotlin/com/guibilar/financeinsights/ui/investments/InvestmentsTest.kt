@@ -12,7 +12,9 @@ import com.guibilar.financeinsights.core.model.GicLadderRungInput
 import com.guibilar.financeinsights.core.model.GicStatus
 import com.guibilar.financeinsights.core.model.cashOutDays
 import com.guibilar.financeinsights.core.model.formatRate
+import com.guibilar.financeinsights.core.model.formatReturn
 import com.guibilar.financeinsights.core.model.formatTimeLeft
+import com.guibilar.financeinsights.core.model.taxYears
 import com.guibilar.financeinsights.core.model.wholeYears
 import com.guibilar.financeinsights.ui.common.LoadState
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +85,55 @@ class InvestmentsTest {
         val model = InvestmentsViewModel(api) { today }
         advanceUntilIdle()
         assertTrue(model.state.value is LoadState.Failed)
+    }
+
+    @Test
+    fun `the payments, the tax year and the returns load with the page`() = runTest(dispatcher) {
+        val model = InvestmentsViewModel(api) { today }
+        assertEquals(listOf(10925.4, 256.0, 5195.0), loaded(model).payments.map { it.amount })
+        assertEquals(1135.4, (model.tax.value as LoadState.Loaded).value.taxableInterest, 0.0)
+        assertEquals(2.2, (model.returns.value as LoadState.Loaded).value.total!!.real!!, 0.0)
+        assertEquals(listOf(2026), api.gicTaxYears)
+    }
+
+    @Test
+    fun `another tax year loads, and a failure shows with a retry`() = runTest(dispatcher) {
+        val model = InvestmentsViewModel(api) { today }
+        val gics = loaded(model).gics
+        assertEquals((2031 downTo 2024).toList(), taxYears(gics, 2026))
+        model.setTaxYear(2024)
+        model.setTaxYear(2025)
+        advanceUntilIdle()
+        assertEquals(2025, (model.tax.value as LoadState.Loaded).value.year)
+
+        // Another year that fails does not keep the amounts of the year before.
+        api.failing += "gicTax"
+        model.setTaxYear(2027)
+        advanceUntilIdle()
+        assertTrue(model.tax.value is LoadState.Failed)
+        api.failing.clear()
+        model.retryTax()
+        advanceUntilIdle()
+        assertEquals(2027, (model.tax.value as LoadState.Loaded).value.year)
+
+        // The GICs of that year are gone: this year shows again.
+        api.gicList = gics.filter { it.maturityDate < "2027" }
+        model.reload()
+        advanceUntilIdle()
+        assertEquals(2026, model.taxYear.value)
+        assertEquals(2026, (model.tax.value as LoadState.Loaded).value.year)
+    }
+
+    @Test
+    fun `failed payments and returns leave the page`() = runTest(dispatcher) {
+        api.failing += setOf("gicEvents", "gicReturns")
+        val model = InvestmentsViewModel(api) { today }
+        assertTrue(loaded(model).payments.isEmpty())
+        assertTrue(model.returns.value is LoadState.Failed)
+        api.failing.clear()
+        model.retryReturns()
+        advanceUntilIdle()
+        assertTrue(model.returns.value is LoadState.Loaded)
     }
 
     @Test
@@ -194,6 +245,7 @@ class InvestmentsTest {
         assertEquals("4.25%", formatRate(4.25))
         assertEquals("4%", formatRate(4.0))
         assertEquals("4.123%", formatRate(4.1234))
+        assertEquals(listOf("4.20%", "-0.26%", "–"), listOf(formatReturn(4.2), formatReturn(-0.26), formatReturn(null)))
         assertEquals("12 days", formatTimeLeft(12))
         assertEquals("5 months", formatTimeLeft(150))
         assertEquals("1 year 7 months", formatTimeLeft(574))

@@ -29,11 +29,14 @@ import com.guibilar.financeinsights.core.model.AccountBalance
 import com.guibilar.financeinsights.core.model.AccountBalanceInput
 import com.guibilar.financeinsights.core.model.Gic
 import com.guibilar.financeinsights.core.model.GicCashOutInput
+import com.guibilar.financeinsights.core.model.GicEvent
 import com.guibilar.financeinsights.core.model.GicInput
 import com.guibilar.financeinsights.core.model.GicInsuranceReport
 import com.guibilar.financeinsights.core.model.GicLadderPreview
 import com.guibilar.financeinsights.core.model.GicLadderPreviewInput
 import com.guibilar.financeinsights.core.model.GicLadderReport
+import com.guibilar.financeinsights.core.model.GicReturnsReport
+import com.guibilar.financeinsights.core.model.GicTaxReport
 import com.guibilar.financeinsights.core.model.GicStatus
 import com.guibilar.financeinsights.core.model.NetWorthReport
 import com.guibilar.financeinsights.core.model.Tag
@@ -269,6 +272,26 @@ class FakeFinanceApi : FinanceApi {
 
     override suspend fun gicLadder(): GicLadderReport = check("gicLadder").let { gicLadderReport ?: fixture("gic-ladder") }
     override suspend fun gicInsurance(): GicInsuranceReport = check("gicInsurance").let { gicInsuranceReport ?: fixture("gic-insurance") }
+
+    /** What [gicEvents] answers instead of the fixture (many payments, say). */
+    var gicEventList: List<GicEvent>? = null
+
+    /** What [gicReturns] answers instead of the fixture (no inflation data, say). */
+    var gicReturnsReport: GicReturnsReport? = null
+
+    /** The years that [gicTax] was asked for. */
+    val gicTaxYears = mutableListOf<Int>()
+
+    override suspend fun gicEvents(): List<GicEvent> = check("gicEvents").let { gicEventList ?: fixture("gic-events") }
+    override suspend fun gicReturns(): GicReturnsReport = check("gicReturns").let { gicReturnsReport ?: fixture("gic-returns") }
+
+    /** The fixture for its year; no interest in another one. */
+    override suspend fun gicTax(year: Int): GicTaxReport {
+        gicTaxYears += year
+        check("gicTax")
+        return fixture<GicTaxReport>("gic-tax").takeIf { it.year == year } ?: GicTaxReport(year)
+    }
+
     override suspend fun previewGicLadder(ladder: GicLadderPreviewInput): GicLadderPreview =
         write("previewGicLadder", ladder) { fixture("gic-ladder-preview") }
     var netWorthReport: NetWorthReport? = null

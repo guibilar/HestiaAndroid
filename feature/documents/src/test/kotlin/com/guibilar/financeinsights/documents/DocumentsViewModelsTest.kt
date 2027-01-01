@@ -87,6 +87,30 @@ class DocumentsViewModelsTest {
     }
 
     @Test
+    fun `a tag filters the list, and the same tag again shows all`() = runTest(dispatcher) {
+        val model = DocumentsListViewModel(api, today)
+        advanceUntilIdle()
+        val tag = api.documents.flatMap { it.tags }.first()
+        assertEquals(api.documents.flatMap { it.tags }.distinct().sorted(), model.state.value.tags)
+
+        model.toggleTag(tag)
+        advanceUntilIdle()
+        assertEquals(api.documents.filter { tag in it.tags }.map { it.id }, model.state.value.items.map { it.id })
+        assertTrue(model.state.value.expiring.isEmpty())
+
+        // No match: the chosen tag stays, to take it off.
+        model.setKind(DocumentKind.entries.first { kind -> api.documents.none { it.kind == kind && tag in it.tags } })
+        advanceUntilIdle()
+        assertTrue(model.state.value.items.isEmpty())
+        assertEquals(listOf(tag), model.state.value.tags)
+
+        model.setKind(null)
+        model.toggleTag(tag)
+        advanceUntilIdle()
+        assertEquals(5, model.state.value.items.size)
+    }
+
+    @Test
     fun `the list loads more pages as it scrolls`() = runTest(dispatcher) {
         api.documents.clear()
         repeat(25) { index -> api.documents += DocumentsSamples.receipt.copy(id = "r$index", links = emptyList()) }

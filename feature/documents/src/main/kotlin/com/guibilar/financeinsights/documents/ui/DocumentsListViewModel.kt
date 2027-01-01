@@ -30,6 +30,8 @@ data class DocumentsListState(
     val query: String? = null,
     /** Null: all kinds. */
     val kind: DocumentKind? = null,
+    /** Null: all tags. */
+    val tag: String? = null,
     val items: List<DocumentSummary> = emptyList(),
     val totalCount: Int = 0,
     val pagesLoaded: Int = 0,
@@ -46,10 +48,13 @@ data class DocumentsListState(
 ) {
     // By the server's pages, not the count: a document added meanwhile repeats one on the next page, which is dropped.
     val endReached get() = pagesLoaded > 0 && !hasNextPage
-    val hasCriteria get() = query != null || kind != null
+    val hasCriteria get() = query != null || kind != null || tag != null
+
+    /** The tags of the documents shown, and the chosen one, by name: the tag chips, as on the web. */
+    val tags: List<String> get() = (items.flatMap { it.tags } + listOfNotNull(tag)).distinct().sorted()
 }
 
-/** The documents: searched (full text), filtered by kind, a page at a time; and the ones that expire soon. */
+/** The documents: searched (full text), filtered by kind and tag, a page at a time; and the ones that expire soon. */
 @OptIn(FlowPreview::class)
 class DocumentsListViewModel(
     private val api: DocumentsApi,
@@ -101,8 +106,14 @@ class DocumentsListViewModel(
         reload()
     }
 
+    /** Only the documents with [tag]; the same tag again shows all. */
+    fun toggleTag(tag: String) {
+        _state.update { it.copy(tag = if (it.tag == tag) null else tag) }
+        reload()
+    }
+
     fun clearAll() {
-        _state.update { it.copy(search = "", query = null, kind = null) }
+        _state.update { it.copy(search = "", query = null, kind = null, tag = null) }
         searchText.tryEmit("")
         reload()
     }
@@ -175,7 +186,7 @@ class DocumentsListViewModel(
     }
 
     private suspend fun page(state: DocumentsListState, page: Int) =
-        api.documents(kind = state.kind, q = state.query, page = page, pageSize = PAGE_SIZE)
+        api.documents(kind = state.kind, tag = state.tag, q = state.query, page = page, pageSize = PAGE_SIZE)
 
     companion object {
         const val PAGE_SIZE = 20

@@ -198,6 +198,92 @@ data class GicInsuranceGroup(
     val gicIds: List<String> = emptyList(),
 )
 
+/** What an issuer pays on a day. */
+@Serializable
+enum class GicEventKind { InterestPayment, Maturity }
+
+/** A payment of an issuer (`GET /api/Reports/gic-events`: from today to a year from now, by day). */
+@Serializable
+data class GicEvent(
+    val gicId: String,
+    val issuer: String,
+    val accountName: String = "",
+    /** "2026-11-15". */
+    val date: String,
+    val kind: GicEventKind,
+    /** At maturity: the principal and the interest that was not paid before. */
+    val amount: Double,
+)
+
+/** The GIC interest that is income of a calendar year, by the Canadian rules (`GET /api/Reports/gic-tax`). */
+@Serializable
+data class GicTaxReport(
+    val year: Int,
+    /** Outside a registered plan: what the T5 slips show. */
+    val taxableInterest: Double = 0.0,
+    /** In a TFSA, RRSP or FHSA. */
+    val shelteredInterest: Double = 0.0,
+    /** Taxable first, then by issuer. */
+    val gics: List<GicTaxLine> = emptyList(),
+)
+
+@Serializable
+data class GicTaxLine(
+    val gicId: String,
+    val issuer: String,
+    val accountName: String = "",
+    val plan: RegisteredPlan = RegisteredPlan.None,
+    val amount: Double,
+    val taxable: Boolean = true,
+)
+
+/** What all GICs together earned a year, in percent. */
+@Serializable
+data class GicReturn(
+    /** The XIRR of the money in and out; null for less than a day. */
+    val nominal: Double? = null,
+    /** The inflation a year over the same time; null without its data. */
+    val inflation: Double? = null,
+    /** The return a year after inflation; null like [inflation]. */
+    val real: Double? = null,
+)
+
+/** What one GIC earned a year, in percent. */
+@Serializable
+data class GicReturnLine(
+    val gicId: String,
+    val issuer: String,
+    val accountName: String = "",
+    val status: GicStatus = GicStatus.Active,
+    val nominal: Double? = null,
+    val inflation: Double? = null,
+    val real: Double? = null,
+)
+
+/** What the GICs that are bought earned a year, before and after inflation (`GET /api/Reports/gic-returns`). */
+@Serializable
+data class GicReturnsReport(
+    /** The last month with a CPI value ("2026-08-01"): later months use its value. Null without data. */
+    val inflationTo: String? = null,
+    /** All GICs together; null without a GIC that is bought. */
+    val total: GicReturn? = null,
+    /** By maturity date. */
+    val gics: List<GicReturnLine> = emptyList(),
+)
+
+/**
+ * The years that can have GIC interest, the newest first: from the first start to the last maturity, with [thisYear]
+ * always one of them.
+ */
+fun taxYears(gics: List<Gic>, thisYear: Int): List<Int> {
+    val first = gics.minOfOrNull { LocalDate.parse(it.startDate).year } ?: thisYear
+    val last = gics.maxOfOrNull { LocalDate.parse(it.maturityDate).year } ?: thisYear
+    return (minOf(first, thisYear)..maxOf(last, thisYear)).reversed().toList()
+}
+
+/** "4.20%", "-0.26%": a return a year; "–" without a value. */
+fun formatReturn(rate: Double?): String = if (rate == null) "–" else String.format(java.util.Locale.US, "%.2f%%", rate)
+
 /** Where a group of GICs is: "outside a plan", "in a TFSA". */
 val RegisteredPlan.where: String
     get() = when (this) {

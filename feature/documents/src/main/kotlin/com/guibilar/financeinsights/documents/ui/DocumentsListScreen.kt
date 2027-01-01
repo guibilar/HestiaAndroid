@@ -70,7 +70,7 @@ import com.guibilar.financeinsights.ui.common.rememberFabExpansion
 import java.time.LocalDate
 
 /**
- * The Documents list (design canvas, "Documents"): a search, the kind chips, the documents that expire soon, then
+ * The Documents list (design canvas, "Documents"): a search, the kind and tag chips, the documents that expire soon, then
  * all documents, newest first, a page at a time. [canWrite] false (a read-only user) hides the add actions.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,6 +124,7 @@ fun DocumentsListScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     )
                     KindChips(state.kind, model::setKind)
+                    if (state.tags.isNotEmpty()) TagChips(state.tags, state.tag, model::toggleTag)
                     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = model::refresh, modifier = Modifier.fillMaxSize()) {
                         LazyColumn(
                             state = listState,
@@ -194,6 +195,19 @@ private fun KindChips(selected: DocumentKind?, select: (DocumentKind?) -> Unit) 
         item { FilterChip(selected == null, onClick = { select(null) }, label = { Text("All") }) }
         items(DocumentKind.entries) { kind ->
             FilterChip(selected == kind, onClick = { select(kind) }, label = { Text(kind.plural) })
+        }
+    }
+}
+
+/** The tags of the documents shown, in a row that scrolls. A second tap on a tag shows all again. */
+@Composable
+private fun TagChips(tags: List<String>, selected: String?, toggle: (String) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(tags, key = { it }) { tag ->
+            FilterChip(tag == selected, onClick = { toggle(tag) }, label = { Text("#$tag") })
         }
     }
 }
