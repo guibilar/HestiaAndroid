@@ -37,6 +37,7 @@ import com.guibilar.financeinsights.core.people.PersonDraft
 import com.guibilar.financeinsights.core.people.REMINDER_CHOICES
 import com.guibilar.financeinsights.core.people.reminderText
 import com.guibilar.financeinsights.ui.common.DropdownPicker
+import com.guibilar.financeinsights.ui.common.EditConflict
 import com.guibilar.financeinsights.ui.common.ErrorState
 import com.guibilar.financeinsights.ui.common.ReadableColumn
 import com.guibilar.financeinsights.ui.common.ShowMessages
@@ -70,7 +71,18 @@ fun PersonFormScreen(model: PersonFormViewModel, contentPadding: PaddingValues, 
                 when {
                     state.loadError != null -> ErrorState(state.loadError!!, onClose)
                     !state.ready -> Skeleton(Modifier.padding(16.dp), lines = 6, lineHeight = 40.dp)
-                    else -> PersonFields(state.draft, state.errors, model::edit)
+                    else -> Column {
+                        state.conflict?.let { message ->
+                            EditConflict(
+                                message,
+                                busy = state.busy,
+                                onKeepMine = { scope.launch { model.save(replace = true)?.let(saved) } },
+                                onDiscardMine = onClose,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        }
+                        PersonFields(state.draft, state.errors, model::edit)
+                    }
                 }
             }
         }

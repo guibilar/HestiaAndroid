@@ -270,6 +270,17 @@ class DocumentsViewModelsTest {
     }
 
     @Test
+    fun `a save over a newer version is refused`() = runTest(dispatcher) {
+        api.refusing["update"] = ApiError.Http(409, "Conflict", "The document was changed somewhere else.", null, emptyMap())
+        val model = DocumentViewModel(api, finance, "d1")
+        advanceUntilIdle()
+
+        assertEquals("The document was changed somewhere else.", model.save(model.document!!.details))
+        assertTrue(model.state.value.conflict)
+        assertEquals("2026-10-03T15:00:00Z", model.document!!.copy(updatedAt = "2026-10-03T15:00:00Z").details.basedOn)
+    }
+
+    @Test
     fun `a refused save says why`() = runTest(dispatcher) {
         api.refusing["update"] = ApiError.Http(400, "Invalid", null, null, mapOf("title" to listOf("Give a title.")))
         val model = DocumentViewModel(api, finance, "d1")

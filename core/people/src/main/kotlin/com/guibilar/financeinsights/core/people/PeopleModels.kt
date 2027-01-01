@@ -173,6 +173,8 @@ data class PersonDetails(
     val phone: String? = null,
     val notes: String? = null,
     val contactEveryDays: Int? = null,
+    /** The [PersonSummary.updatedAt] of the version that was edited: 409 when it changed since then. Null: no check. */
+    val basedOn: String? = null,
 )
 
 /** A contact to log. Without [occurredOn]: today on the server. */

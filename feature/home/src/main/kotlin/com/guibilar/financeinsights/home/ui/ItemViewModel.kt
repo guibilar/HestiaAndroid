@@ -107,6 +107,8 @@ data class ItemState(
     val picker: ItemPicker? = null,
     val documentCandidates: LoadState<List<DocumentSummary>> = LoadState.Loading,
     val transactionCandidates: LoadState<List<Transaction>> = LoadState.Loading,
+    /** The last save was refused (409): the item was changed somewhere else. The form keeps what was typed. */
+    val conflict: Boolean = false,
 ) {
     /** The first photo of the item, for the top of the page: the id of its document and the picture. */
     val cover: Pair<String, Bitmap>? get() {
@@ -218,9 +220,11 @@ class ItemViewModel(
         return bitmap?.let(Photo::Image) ?: Photo.None
     }
 
-    /** Saves new details; null when done, or why not. */
-    suspend fun save(draft: ItemDraft): String? {
-        val result = apiCall { api.update(id, draft.toDetails()) }
+    /** Saves new details; null when done, or why not. [basedOn]: the version that was edited; null replaces any. */
+    suspend fun save(draft: ItemDraft, basedOn: String? = null): String? {
+        val result = apiCall { api.update(id, draft.toDetails().copy(basedOn = basedOn)) }
+        val conflict = (result.apiError as? ApiError.Http)?.status == 409
+        _state.update { it.copy(conflict = conflict) }
         result.apiError?.let { error -> return writeError(error, "Could not save the item.") }
         show(LoadState.Loaded(result.getOrThrow()))
         DataChanges.changed()
@@ -249,7 +253,7 @@ class ItemViewModel(
             val draft = ItemDraft.of(current)
             val filled = draft.withPurchase(transaction.amount, transaction.day)
             if (filled != draft) {
-                show(LoadState.Loaded(api.update(id, filled.toDetails())))
+                show(LoadState.Loaded(api.update(id, filled.toDetails().copy(basedOn = current.updatedAt))))
                 return@write "Linked. The price and the day come from the purchase."
             }
             show(LoadState.Loaded(current.copy(links = current.links + link)))

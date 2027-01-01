@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.guibilar.financeinsights.FakeJournalApi
 import com.guibilar.financeinsights.JournalSamples
+import com.guibilar.financeinsights.core.journal.JournalEntry
 import com.guibilar.financeinsights.journal.ui.JournalScreen
 import com.guibilar.financeinsights.journal.ui.JournalViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
@@ -74,6 +75,22 @@ class JournalScreenshotTest {
 
         assertEquals("save" to (today.toString() to "Long walk by the river."), api.sent.last { it.first == "save" })
         assertShows("7-day streak")
+    }
+
+    @Test
+    fun `an entry from another device shows both versions`() {
+        journal()
+        compose.onNodeWithText("What happened today?").performTextReplacement("Long walk by the river.")
+        api.entries += JournalEntry("e-web", today.toString(), "Pancakes, then the market with Ana.", updatedAt = "${today}T18:00:00Z")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+
+        assertShows("Long walk by the river.", "Pancakes, then the market with Ana.", "Discard my changes")
+        shoot("journal-conflict")
+        compose.onNodeWithText("Save mine anyway").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Save mine anyway").assertCountEquals(0)
+        assertEquals("Long walk by the river.", api.entries.first { it.day == today.toString() }.text)
     }
 
     @Test

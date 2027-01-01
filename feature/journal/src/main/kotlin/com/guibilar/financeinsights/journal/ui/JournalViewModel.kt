@@ -48,6 +48,10 @@ data class JournalState(
     val entry: LoadState<JournalEntry?> = LoadState.Loading,
     /** The text in the editor. */
     val text: String = "",
+    /** The entry that [text] started from: older than [entry] when another device wrote since then. */
+    val startedFrom: JournalEntry? = null,
+    /** The last save was refused: the entry was changed somewhere else. The editor keeps what was typed. */
+    val conflict: Boolean = false,
     val busy: Boolean = false,
     val entries: LoadState<List<JournalEntrySummary>> = LoadState.Loading,
     val totalCount: Int = 0,
@@ -151,7 +155,12 @@ class JournalViewModel(
     }
 
     private fun setEntry(entry: LoadState<JournalEntry?>, keepText: Boolean) = _state.update { state ->
-        state.copy(entry = entry, text = if (keepText) state.text else entry.valueOrNull?.text.orEmpty())
+        val loaded = entry.valueOrNull
+        if (keepText && state.text.trim() != loaded?.text.orEmpty()) {
+            state.copy(entry = entry)
+        } else {
+            state.copy(entry = entry, text = loaded?.text.orEmpty(), startedFrom = loaded, conflict = false)
+        }
     }
 
     fun search(text: String) {
@@ -180,12 +189,21 @@ class JournalViewModel(
         }
     }
 
-    /** Writes the editor text as the whole entry of the day. */
-    fun save() {
+    /** Drops what was typed, and shows the entry of the server. */
+    fun discardMine() {
+        _state.update { it.copy(conflict = false, text = it.entry.valueOrNull?.text.orEmpty(), startedFrom = it.entry.valueOrNull) }
+        reload(quiet = true)
+    }
+
+    /** Writes the editor text as the whole entry of the day; [replace]: also over a version from somewhere else. */
+    fun save(replace: Boolean = false) {
         val state = _state.value
         val text = state.text.trim()
         if (text.isEmpty() || state.busy || !state.changed) return
-        write(success = "Saved", failure = "Could not save the entry.") { api.save(state.day.toString(), JournalText(text)) }
+        write(success = "Saved", failure = "Could not save the entry.") {
+            val from = state.startedFrom
+            api.save(state.day.toString(), if (replace) JournalText(text) else JournalText(text, from?.updatedAt, isNew = if (from == null) true else null))
+        }
     }
 
     fun delete() {
@@ -201,6 +219,12 @@ class JournalViewModel(
             val result = apiCall { block() }
             _state.update { it.copy(busy = false) }
             val error = result.apiError
+            if (error is ApiError.Http && error.status == 409) {
+                _state.update { it.copy(conflict = true) }
+                // Loads the other version; the editor keeps what was typed.
+                reload(quiet = true)
+                return@launch
+            }
             if (error != null) {
                 _messages.send(UiMessage(writeError(error, failure)))
                 return@launch

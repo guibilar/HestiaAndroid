@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,15 +21,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -169,6 +174,41 @@ fun ErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifi
         Icon(Icons.Outlined.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(message, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(onClick = onRetry) { Text("Try again") }
+    }
+}
+
+/**
+ * A save was refused: the thing was changed somewhere else after the person opened it ([message]). What was typed stays
+ * in the form; the person saves it over the other version, or discards it. [other]: the text of the other version.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun EditConflict(message: String, busy: Boolean, onKeepMine: () -> Unit, onDiscardMine: () -> Unit, modifier: Modifier = Modifier, other: String? = null) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+        if (other != null) {
+            Text("The other version:", color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.labelLarge)
+            Text(
+                other,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState()),
+            )
+        }
+        val content = MaterialTheme.colorScheme.onErrorContainer
+        val colors = ButtonDefaults.outlinedButtonColors(contentColor = content)
+        val border = BorderStroke(1.dp, content)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onKeepMine, enabled = !busy, colors = colors, border = border) { Text("Save mine anyway") }
+            OutlinedButton(onClick = onDiscardMine, enabled = !busy, colors = colors, border = border) { Text("Discard my changes") }
+        }
     }
 }
 
