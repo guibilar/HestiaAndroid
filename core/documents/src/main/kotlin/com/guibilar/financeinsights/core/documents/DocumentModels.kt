@@ -129,7 +129,7 @@ data class Document(
         get() = DocumentSummary(id, title, kind, tags, issuedOn, expiresOn, notes, createdAt, updatedAt, ocrStatus, files, links)
 
     /** The details as [DocumentsApi.update] takes them: all of them, so nothing changes by accident. */
-    val details get() = DocumentDetails(title, kind, tags, issuedOn, expiresOn, notes)
+    val details get() = DocumentDetails(title, kind, tags, issuedOn, expiresOn, notes, basedOn = updatedAt)
 
     /** The links to finance transactions. */
     val transactionLinks get() = links.filter { it.kind == DocumentLinkKinds.MONEY_TRANSACTION }
@@ -158,6 +158,8 @@ data class DocumentDetails(
     val issuedOn: String? = null,
     val expiresOn: String? = null,
     val notes: String? = null,
+    /** The [Document.updatedAt] of the version that was edited: 409 when it changed since then. Null: no check. */
+    val basedOn: String? = null,
 )
 
 /** A new link (`POST /api/documents/{id}/links`). */

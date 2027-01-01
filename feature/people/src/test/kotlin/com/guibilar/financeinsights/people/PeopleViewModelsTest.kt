@@ -183,6 +183,23 @@ class PeopleViewModelsTest {
     }
 
     @Test
+    fun `a save over a newer version keeps the form, and can replace it`() = runTest(dispatcher) {
+        val form = PersonFormViewModel(api, PeopleSamples.MARCO, today)
+        advanceUntilIdle()
+        form.edit { it.copy(nickname = "Mine") }
+
+        api.refusing["update"] = ApiError.Http(409, "Conflict", "The person was changed somewhere else.", null, emptyMap())
+        assertNull(form.save())
+        assertEquals("The person was changed somewhere else.", form.state.value.conflict)
+        assertEquals("Mine", form.state.value.draft.nickname)
+
+        api.refusing.clear()
+        assertEquals(PeopleSamples.MARCO, form.save(replace = true))
+        assertNull(form.state.value.conflict)
+        assertEquals("Mine", api.people.first { it.person.id == PeopleSamples.MARCO }.person.nickname)
+    }
+
+    @Test
     fun `the form checks, adds a person, and changes one in full`() = runTest(dispatcher) {
         val add = PersonFormViewModel(api, null, today)
         assertNull(add.save())

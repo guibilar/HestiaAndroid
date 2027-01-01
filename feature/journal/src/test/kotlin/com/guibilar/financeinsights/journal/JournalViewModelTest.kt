@@ -4,6 +4,7 @@ import com.guibilar.financeinsights.FakeJournalApi
 import com.guibilar.financeinsights.JournalSamples
 import com.guibilar.financeinsights.core.api.ApiError
 import com.guibilar.financeinsights.core.journal.JournalApi
+import com.guibilar.financeinsights.core.journal.JournalEntry
 import com.guibilar.financeinsights.core.journal.JournalPage
 import com.guibilar.financeinsights.core.logic.DataChanges
 import com.guibilar.financeinsights.journal.ui.JournalViewModel
@@ -58,6 +59,41 @@ class JournalViewModelTest {
         assertEquals(today.minusDays(1).toString(), state.entries.valueOrNull?.first()?.day)
         // Today's entry comes with the summary: no request for it.
         assertTrue(api.sent.none { it.first == "entry" })
+    }
+
+    @Test
+    fun `a save over an entry from another device keeps the text, and the person chooses`() = runTest(dispatcher) {
+        val model = JournalViewModel(api) { today }
+        advanceUntilIdle()
+        model.edit("From this phone")
+        // The web app writes, and the screen loads it in the background.
+        val other = JournalEntry("e-web", today.toString(), "From the web", "${today}T18:00:00Z", "${today}T18:00:00Z")
+        api.entries += other
+        model.resumed()
+        model.resumed()
+        advanceUntilIdle()
+
+        model.save()
+        advanceUntilIdle()
+        assertTrue(model.state.value.conflict)
+        assertEquals("From this phone", model.state.value.text)
+        assertEquals("From the web", model.state.value.entry.valueOrNull?.text)
+        assertEquals("From the web", api.entries.first { it.day == today.toString() }.text)
+
+        model.discardMine()
+        advanceUntilIdle()
+        assertFalse(model.state.value.conflict)
+        assertEquals("From the web", model.state.value.text)
+
+        model.edit("From the web, and this phone")
+        api.entries[api.entries.indexOfFirst { it.day == today.toString() }] = other.copy(text = "Again", updatedAt = "${today}T19:00:00Z")
+        model.save()
+        advanceUntilIdle()
+        assertTrue(model.state.value.conflict)
+        model.save(replace = true)
+        advanceUntilIdle()
+        assertFalse(model.state.value.conflict)
+        assertEquals("From the web, and this phone", api.entries.first { it.day == today.toString() }.text)
     }
 
     @Test

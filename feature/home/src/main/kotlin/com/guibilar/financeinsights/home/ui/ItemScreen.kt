@@ -100,6 +100,7 @@ import com.guibilar.financeinsights.core.tasks.RepeatUnit
 import com.guibilar.financeinsights.home.HomeHost
 import com.guibilar.financeinsights.ui.common.DateField
 import com.guibilar.financeinsights.ui.common.ChoiceRow
+import com.guibilar.financeinsights.ui.common.EditConflict
 import com.guibilar.financeinsights.ui.common.ErrorState
 import com.guibilar.financeinsights.ui.common.FitText
 import com.guibilar.financeinsights.ui.common.LoadState
@@ -229,7 +230,18 @@ fun ItemScreen(
 
     if (editing && item != null) {
         val categories by produceState(emptyList<String>(), item.id) { value = model.categories() }
-        EditSheet(item, state.rooms, categories, onSave = model::save, onDismiss = { editing = false })
+        EditSheet(
+            item,
+            state.rooms,
+            categories,
+            conflict = state.conflict,
+            onSave = model::save,
+            onDiscard = {
+                editing = false
+                model.reload()
+            },
+            onDismiss = { editing = false },
+        )
     }
     if (deleting && item != null) {
         AlertDialog(
@@ -618,13 +630,25 @@ private fun EditSheet(
     item: Item,
     rooms: List<com.guibilar.financeinsights.core.home.Room>,
     categories: List<String>,
-    onSave: suspend (ItemDraft) -> String?,
+    conflict: Boolean,
+    onSave: suspend (ItemDraft, String?) -> String?,
+    onDiscard: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var draft by rememberSaveable(item.id, item.updatedAt, stateSaver = ItemDraftSaver) { mutableStateOf(ItemDraft.of(item)) }
+    // The version that the draft started from: the page can load a newer one under the sheet, and the draft stays.
+    val basedOn by rememberSaveable(item.id) { mutableStateOf(item.updatedAt) }
+    var draft by rememberSaveable(item.id, stateSaver = ItemDraftSaver) { mutableStateOf(ItemDraft.of(item)) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    fun save(basedOn: String?) {
+        saving = true
+        scope.launch {
+            error = onSave(draft, basedOn)
+            saving = false
+            if (error == null) onDismiss()
+        }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.padding(horizontal = 20.dp).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()),
@@ -632,18 +656,17 @@ private fun EditSheet(
         ) {
             Text("Edit details", style = MaterialTheme.typography.titleLarge)
             ItemForm(draft, rooms, onChange = { draft = it }, categories = categories)
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            error?.let {
+                if (conflict) {
+                    EditConflict(it, busy = saving, onKeepMine = { save(basedOn = null) }, onDiscardMine = onDiscard)
+                } else {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 TextButton(onClick = onDismiss) { Text("Cancel") }
                 Button(
-                    onClick = {
-                        saving = true
-                        scope.launch {
-                            error = onSave(draft)
-                            saving = false
-                            if (error == null) onDismiss()
-                        }
-                    },
+                    onClick = { save(basedOn) },
                     enabled = !saving && draft.canSave,
                 ) { Text("Save") }
             }

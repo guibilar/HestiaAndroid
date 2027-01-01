@@ -95,6 +95,7 @@ import com.guibilar.financeinsights.core.model.Transaction
 import com.guibilar.financeinsights.documents.DocumentItems
 import com.guibilar.financeinsights.documents.DocumentPeople
 import com.guibilar.financeinsights.documents.DocumentTasks
+import com.guibilar.financeinsights.ui.common.EditConflict
 import com.guibilar.financeinsights.ui.common.ErrorState
 import com.guibilar.financeinsights.ui.common.FitText
 import com.guibilar.financeinsights.ui.common.LoadState
@@ -252,7 +253,16 @@ fun DocumentScreen(
     }
 
     if (editing && document != null) {
-        EditSheet(document, onSave = model::save, onDismiss = { editing = false })
+        EditSheet(
+            document,
+            conflict = state.conflict,
+            onSave = model::save,
+            onDiscard = {
+                editing = false
+                model.reload()
+            },
+            onDismiss = { editing = false },
+        )
     }
     if (deleting && document != null) {
         AlertDialog(
@@ -553,13 +563,32 @@ private fun LinkSheet(
 /** The details form in a sheet; Save sends all of them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditSheet(document: Document, onSave: suspend (DocumentDetails) -> String?, onDismiss: () -> Unit) {
+private fun EditSheet(
+    document: Document,
+    conflict: Boolean,
+    onSave: suspend (DocumentDetails) -> String?,
+    onDiscard: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // The version that the draft started from: the page can load a newer one under the sheet.
+    val basedOn by rememberSaveable(document.id) { mutableStateOf(document.updatedAt) }
     var draft by rememberSaveable(document.id, stateSaver = DetailsDraft.Saver) { mutableStateOf(DetailsDraft.of(document)) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val titleMissing = draft.title.isBlank()
+    fun save(basedOn: String?) {
+        saving = true
+        scope.launch {
+            error = onSave(draft.toDetails().copy(basedOn = basedOn))
+            saving = false
+            if (error == null) {
+                sheet.hide()
+                onDismiss()
+            }
+        }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Column(
             Modifier.padding(horizontal = 20.dp).navigationBarsPadding().verticalScroll(rememberScrollState()),
@@ -567,21 +596,17 @@ private fun EditSheet(document: Document, onSave: suspend (DocumentDetails) -> S
         ) {
             Text("Edit details", style = MaterialTheme.typography.titleLarge)
             DetailsForm(draft, { draft = it }, titleError = if (titleMissing) "Enter a title." else null)
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            error?.let {
+                if (conflict) {
+                    EditConflict(it, busy = saving, onKeepMine = { save(basedOn = null) }, onDiscardMine = onDiscard)
+                } else {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 TextButton(onClick = onDismiss) { Text("Cancel") }
                 Button(
-                    onClick = {
-                        saving = true
-                        scope.launch {
-                            error = onSave(draft.toDetails())
-                            saving = false
-                            if (error == null) {
-                                sheet.hide()
-                                onDismiss()
-                            }
-                        }
-                    },
+                    onClick = { save(basedOn) },
                     enabled = !saving && !titleMissing && draft.expiryError == null,
                 ) { Text("Save") }
             }

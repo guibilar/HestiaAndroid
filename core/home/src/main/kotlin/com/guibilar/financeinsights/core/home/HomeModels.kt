@@ -188,7 +188,7 @@ data class Item(
     val details
         get() = ItemDetails(
             name, roomId, category, brand, model, serialNumber, quantity, purchasedOn, purchasePrice, currentValue,
-            warrantyUntil, notes, tags,
+            warrantyUntil, notes, tags, basedOn = updatedAt,
         )
 }
 
@@ -250,6 +250,8 @@ data class ItemDetails(
     val warrantyUntil: String? = null,
     val notes: String? = null,
     val tags: List<String> = emptyList(),
+    /** The [Item.updatedAt] of the version that was edited: 409 when it changed since then. Null: no check. */
+    val basedOn: String? = null,
 )
 
 /** A new link (`POST /api/home/items/{id}/links`). */

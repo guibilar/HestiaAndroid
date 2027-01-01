@@ -67,6 +67,8 @@ data class DocumentState(
     val candidates: LoadState<List<Transaction>>? = null,
     /** T100: what Hestia read in the text (a receipt), after the OCR; null before, or when it failed to load. */
     val suggestions: DocumentSuggestions? = null,
+    /** The last save was refused (409): the document was changed somewhere else. The form keeps what was typed. */
+    val conflict: Boolean = false,
 )
 
 /**
@@ -198,7 +200,9 @@ class DocumentViewModel(
     /** Saves new details; null when done, or why not. */
     suspend fun save(details: DocumentDetails): String? {
         val result = apiCall { api.update(id, details) }
-        result.apiError?.let { error -> return error.validationOr(error.loadMessage("Could not save the document.")) }
+        val conflict = (result.apiError as? ApiError.Http)?.status == 409
+        _state.update { it.copy(conflict = conflict) }
+        result.apiError?.let { error -> return error.validationOr(error.conflictOr(error.loadMessage("Could not save the document."))) }
         _state.update { it.copy(document = LoadState.Loaded(result.getOrThrow())) }
         DataChanges.changed()
         _messages.trySend(UiMessage("Saved"))
@@ -298,7 +302,7 @@ class DocumentViewModel(
                 if (error is ApiError.Http && error.status == 403) {
                     "You can only read documents."
                 } else {
-                    error.validationOr(error.loadMessage(failure))
+                    error.validationOr(error.conflictOr(error.loadMessage(failure)))
                 }
             } else {
                 result.getOrNull()

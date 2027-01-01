@@ -59,9 +59,15 @@ data class JournalPage(
     val hasNextPage: Boolean = false,
 )
 
-/** The body of a save: the whole text of the day. */
+/** The body of a save: the whole text of the day. Without [basedOn] and [isNew], the save replaces any other version. */
 @Serializable
-data class JournalText(val text: String)
+data class JournalText(
+    val text: String,
+    /** The [JournalEntry.updatedAt] of the version that was edited: 409 when it changed since then. */
+    val basedOn: String? = null,
+    /** The day had no entry when the person started to write: 409 when it has one now. */
+    val isNew: Boolean? = null,
+)
 
 /** The limits of the Journal module (HestiaBackend, `JournalLimits`). */
 object JournalLimits {

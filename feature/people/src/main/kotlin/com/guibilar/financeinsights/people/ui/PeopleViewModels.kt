@@ -312,6 +312,10 @@ data class PersonFormState(
     /** The reasons by field, after a save that the checks stopped. */
     val errors: Map<String, String> = emptyMap(),
     val busy: Boolean = false,
+    /** The version that the draft started from. */
+    val basedOn: String? = null,
+    /** Why the last save was refused: the person was changed somewhere else. The form keeps what was typed. */
+    val conflict: String? = null,
 )
 
 /** The person form: a new person, or (with [id]) the details of one, replaced in full by a save. */
@@ -337,15 +341,20 @@ class PersonFormViewModel(
             val result = apiCall { api.person(id) }
             _state.update { state ->
                 result.apiError?.let { state.copy(loadError = it.loadMessage("Could not load the person.")) }
-                    ?: state.copy(draft = PersonDraft.of(result.getOrThrow()), ready = true, loadError = null)
+                    ?: result.getOrThrow().let { person ->
+                        state.copy(draft = PersonDraft.of(person), basedOn = person.person.updatedAt, ready = true, loadError = null)
+                    }
             }
         }
     }
 
     fun edit(change: (PersonDraft) -> PersonDraft) = _state.update { it.copy(draft = change(it.draft), errors = emptyMap()) }
 
-    /** Saves; the id of the person when done, else null (the errors or the message say why). */
-    suspend fun save(): String? {
+    /**
+     * Saves; the id of the person when done, else null (the errors or the message say why). [replace]: also over a
+     * version that was changed somewhere else.
+     */
+    suspend fun save(replace: Boolean = false): String? {
         val state = _state.value
         if (state.busy || !state.ready) return null
         val errors = state.draft.check(today())
@@ -353,11 +362,15 @@ class PersonFormViewModel(
             _state.update { it.copy(errors = errors) }
             return null
         }
-        _state.update { it.copy(busy = true) }
-        val details = state.draft.details()
+        _state.update { it.copy(busy = true, conflict = null) }
+        val details = state.draft.details().copy(basedOn = if (replace) null else state.basedOn)
         val result = apiCall { if (id == null) api.create(details) else api.update(id, details) }
         _state.update { it.copy(busy = false) }
         result.apiError?.let {
+            if (id != null && it is ApiError.Http && it.status == 409) {
+                _state.update { state -> state.copy(conflict = writeError(it, "The person was changed somewhere else.")) }
+                return null
+            }
             _messages.trySend(UiMessage(writeError(it, if (id == null) "Could not add the person." else "Could not save the person.")))
             return null
         }

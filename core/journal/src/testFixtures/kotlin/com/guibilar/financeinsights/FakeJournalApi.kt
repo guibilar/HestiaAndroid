@@ -88,6 +88,9 @@ class FakeJournalApi(
         if (trimmed.isEmpty()) throw ApiError.Http(400, "Invalid input", "Write something, or delete the entry.", null, emptyMap())
         if (LocalDate.parse(day) > today) throw ApiError.Http(400, "Invalid input", "An entry cannot be for a day after today.", null, emptyMap())
         val existing = entries.firstOrNull { it.day == day }
+        if (existing != null && (text.isNew == true || text.basedOn != null && text.basedOn != existing.updatedAt)) {
+            throw ApiError.Http(409, "Conflict", "The entry was changed somewhere else after you opened it.", null, emptyMap())
+        }
         val saved = existing?.copy(text = trimmed, updatedAt = "${today}T21:00:00Z")
             ?: JournalEntry("e-$day", day, trimmed, "${today}T21:00:00Z", "${today}T21:00:00Z")
         entries.removeAll { it.day == day }

@@ -99,7 +99,7 @@ class HomeRulesTest {
         assertEquals(listOf("living", "big"), details.tags)
 
         // Back from an item: the same details.
-        assertEquals(HomeSamples.dishwasher.details, ItemDraft.of(HomeSamples.dishwasher).toDetails())
+        assertEquals(HomeSamples.dishwasher.details.copy(basedOn = null), ItemDraft.of(HomeSamples.dishwasher).toDetails())
     }
 
     @Test

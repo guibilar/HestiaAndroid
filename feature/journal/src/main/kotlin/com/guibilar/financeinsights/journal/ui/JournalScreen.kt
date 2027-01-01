@@ -66,6 +66,7 @@ import com.guibilar.financeinsights.core.journal.onThisDayText
 import com.guibilar.financeinsights.core.journal.shortDayText
 import com.guibilar.financeinsights.core.journal.streakText
 import com.guibilar.financeinsights.core.journal.weekdayLetter
+import com.guibilar.financeinsights.ui.common.EditConflict
 import com.guibilar.financeinsights.ui.common.ErrorState
 import com.guibilar.financeinsights.ui.common.FitText
 import com.guibilar.financeinsights.ui.common.LoadState
@@ -122,7 +123,7 @@ fun JournalScreen(
                             is LoadState.Loaded -> {
                                 item(key = "week") { WeekStrip(summary.value, state.day, model::openDay) }
                                 item(key = "editor") {
-                                    Editor(state, canWrite, model::edit, model::save, { confirmingDelete = true }, { model.openDay(state.today) }, model::refresh)
+                                    Editor(state, canWrite, model::edit, model::save, model::discardMine, { confirmingDelete = true }, { model.openDay(state.today) }, model::refresh)
                                 }
                                 if (state.isToday && summary.value.onThisDay.isNotEmpty()) onThisDay(summary.value, model::openDay)
                             }
@@ -221,7 +222,8 @@ private fun Editor(
     state: JournalState,
     canWrite: Boolean,
     edit: (String) -> Unit,
-    save: () -> Unit,
+    save: (replace: Boolean) -> Unit,
+    discardMine: () -> Unit,
     delete: () -> Unit,
     backToToday: () -> Unit,
     retry: () -> Unit,
@@ -253,9 +255,18 @@ private fun Editor(
                         minLines = 5,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (canWrite && state.conflict) {
+                        EditConflict(
+                            "The entry was changed somewhere else after you opened it. Your changes are not saved yet.",
+                            busy = state.busy,
+                            onKeepMine = { save(true) },
+                            onDiscardMine = discardMine,
+                            other = entry.value?.text,
+                        )
+                    }
                     if (canWrite) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = save, enabled = state.changed && state.text.isNotBlank() && !state.busy) {
+                            Button(onClick = { save(false) }, enabled = state.changed && state.text.isNotBlank() && !state.busy) {
                                 Text(if (state.busy) "Saving…" else "Save")
                             }
                             if (entry.value != null) {

@@ -8,6 +8,7 @@ import com.guibilar.financeinsights.core.api.ApiError
 import com.guibilar.financeinsights.core.documents.DocumentKind
 import com.guibilar.financeinsights.core.documents.UploadFile
 import com.guibilar.financeinsights.core.home.HomeApi
+import com.guibilar.financeinsights.core.home.ItemDetails
 import com.guibilar.financeinsights.core.home.ItemDraft
 import com.guibilar.financeinsights.core.home.ItemLinkKinds
 import com.guibilar.financeinsights.core.home.ItemPage
@@ -248,6 +249,23 @@ class HomeViewModelsTest {
         advanceUntilIdle()
         assertEquals(1600.0, model.item!!.value, 0.0)
         assertEquals(1200.0, api.items.first { it.id == HomeSamples.sofa.id }.purchasePrice!!, 0.0)
+    }
+
+    @Test
+    fun `a save over a newer version is refused, and can replace it`() = runTest(dispatcher) {
+        val model = item(HomeSamples.sofa.id)
+        advanceUntilIdle()
+        val draft = ItemDraft.of(model.item!!).copy(name = "Mine")
+
+        api.refusing["update"] = ApiError.Http(409, "Conflict", "The item was changed somewhere else.", null, emptyMap())
+        assertEquals("The item was changed somewhere else.", model.save(draft, "2026-10-01T00:00:00Z"))
+        assertEquals("2026-10-01T00:00:00Z", (api.sent.last { it.first == "update" }.second as ItemDetails).basedOn)
+        assertTrue(model.state.value.conflict)
+
+        api.refusing.clear()
+        assertNull(model.save(draft))
+        assertNull((api.sent.last { it.first == "update" }.second as ItemDetails).basedOn)
+        assertFalse(model.state.value.conflict)
     }
 
     @Test
