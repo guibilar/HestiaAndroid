@@ -22,7 +22,20 @@ class FakeAlertsApi(var answer: AlertsDto = AlertSamples.complete) : AlertsApi {
     override suspend fun alerts(refresh: Boolean?): AlertsDto {
         calls += refresh == true
         if (failing) throw IOException("offline")
-        return answer
+        return answer.copy(alerts = answer.alerts.filter { it.alertId !in dismissed })
+    }
+
+    /** The alerts dismissed and not taken back. They are not in the answer. */
+    val dismissed = mutableListOf<String>()
+
+    override suspend fun dismiss(alertId: String) {
+        if (failing) throw IOException("offline")
+        dismissed += alertId
+    }
+
+    override suspend fun restore(alertId: String) {
+        if (failing) throw IOException("offline")
+        dismissed -= alertId
     }
 
     /** How many test pushes were sent. */

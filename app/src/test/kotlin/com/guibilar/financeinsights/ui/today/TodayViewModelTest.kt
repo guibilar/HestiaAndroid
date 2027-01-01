@@ -4,6 +4,7 @@ import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.TodaySamples
 import com.guibilar.financeinsights.core.logic.DataChanges
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -117,6 +118,38 @@ class TodayViewModelTest {
         assertEquals(listOf("Buy furnace filters"), notes)
         assertTrue(cleared)
         assertEquals(true, api.calls.last())
+    }
+
+    @Test
+    fun `a dismissed item goes away, and Undo brings it back with new cards`() = runTest(dispatcher) {
+        val alerts = com.guibilar.financeinsights.FakeAlertsApi()
+        val model = TodayViewModel(api, alerts = alerts)
+        advanceUntilIdle()
+        val dismissals = model.dismissals!!
+
+        dismissals.dismiss("a1")
+        advanceUntilIdle()
+        assertEquals(listOf("a1"), alerts.dismissed)
+        assertEquals(setOf("a1"), dismissals.hidden.value)
+
+        model.messages.first().action!!()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), alerts.dismissed)
+        assertEquals(emptySet<String>(), dismissals.hidden.value)
+        assertEquals(true, api.calls.last())
+    }
+
+    @Test
+    fun `an item that the server could not dismiss shows again`() = runTest(dispatcher) {
+        val alerts = com.guibilar.financeinsights.FakeAlertsApi().apply { failing = true }
+        val model = TodayViewModel(api, alerts = alerts)
+        advanceUntilIdle()
+
+        model.dismissals!!.dismiss("a1")
+        advanceUntilIdle()
+
+        assertEquals(emptySet<String>(), model.dismissals!!.hidden.value)
+        assertNull(model.messages.first().actionLabel)
     }
 
     @Test

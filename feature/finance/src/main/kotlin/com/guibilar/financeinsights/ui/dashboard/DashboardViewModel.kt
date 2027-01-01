@@ -22,9 +22,14 @@ import com.guibilar.financeinsights.core.today.TodayApi
 import com.guibilar.financeinsights.core.today.TodayCard
 import com.guibilar.financeinsights.core.today.TodayCardType
 import com.guibilar.financeinsights.core.today.TodayModuleStatus
+import com.guibilar.financeinsights.ui.common.AlertDismissals
 import com.guibilar.financeinsights.ui.common.LoadState
+import com.guibilar.financeinsights.ui.common.UiMessage
 import com.guibilar.financeinsights.ui.common.load
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +75,12 @@ class DashboardViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardState(today()))
     val state: StateFlow<DashboardState> = _state.asStateFlow()
+
+    private val _messages = Channel<UiMessage>(Channel.BUFFERED)
+    val messages: Flow<UiMessage> = _messages.receiveAsFlow()
+
+    /** Dismisses a "Needs attention" item, as on Today. */
+    val dismissals = AlertDismissals(alerts, viewModelScope, _messages::send) { load(quiet = true) }
 
     // Before init (T77): a property declared after init is set to its first value after init ran, and so lost the job
     // of the first load (a refresh then could not cancel it).

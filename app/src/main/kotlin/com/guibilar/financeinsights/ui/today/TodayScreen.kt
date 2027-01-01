@@ -88,6 +88,7 @@ import com.guibilar.financeinsights.core.today.TodayModuleStatus
 import com.guibilar.financeinsights.core.today.TodaySeverity
 import com.guibilar.financeinsights.core.today.filledText
 import com.guibilar.financeinsights.core.today.todayDestination
+import com.guibilar.financeinsights.ui.common.AlertDismissals
 import com.guibilar.financeinsights.ui.common.AttentionItem
 import com.guibilar.financeinsights.ui.common.ErrorState
 import com.guibilar.financeinsights.ui.common.NeedsAttentionCard
@@ -99,6 +100,7 @@ import com.guibilar.financeinsights.ui.modules.HestiaModule
 import com.guibilar.financeinsights.ui.theme.LocalChartColors
 import com.guibilar.financeinsights.ui.theme.LocalModuleAccent
 import com.guibilar.financeinsights.ui.theme.accentOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -143,6 +145,8 @@ fun List<TodaySection>.shown(): List<TodaySection> =
     filter { it.tiles.isNotEmpty() || it.status != TodayModuleStatus.Complete }
         .sortedBy { it.name == SYSTEM_MODULE }
 
+private val NOTHING_HIDDEN = MutableStateFlow(emptySet<String>())
+
 /** All "Needs attention" items, most pressing first (the server's order). */
 val TodayDto.attention: List<TodayCard> get() = cards.filter { it.type == TodayCardType.Attention }
 
@@ -165,6 +169,8 @@ fun TodayScreen(
     canWrite: Boolean = true,
 ) {
     val state by model.state.collectAsState()
+    val hidden by (model.dismissals?.hidden ?: NOTHING_HIDDEN).collectAsState()
+    val attention = state.today?.attention.orEmpty().filter { it.alertId !in hidden }
     val snackbar = remember { SnackbarHostState() }
     ShowMessages(model.messages, snackbar)
     // Back from another tab or the background: the cards reload (new ones when the data changed in the app).
@@ -180,7 +186,7 @@ fun TodayScreen(
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("Today", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) },
-            actions = { AttentionBell(state.today?.attention?.size ?: 0) { scope.launch { attentionView.bringIntoView() } } },
+            actions = { AttentionBell(attention.size) { scope.launch { attentionView.bringIntoView() } } },
         )
         PullToRefreshBox(
             isRefreshing = state.refreshing,
@@ -218,8 +224,7 @@ fun TodayScreen(
                         today != null -> {
                             state.error?.let { Note(it) }
                             YourDay(today, state, canWrite, open, model::complete)
-                            val items = today.attention
-                            if (items.isNotEmpty()) NeedsAttention(items, open, Modifier.bringIntoViewRequester(attentionView))
+                            if (attention.isNotEmpty()) NeedsAttention(attention, open, model.dismissals.takeIf { canWrite }, Modifier.bringIntoViewRequester(attentionView))
                             Glance(sections.shown(), open, model::retry)
                             if (today.memories.isNotEmpty()) Memories(today.memories, open)
                         }
@@ -246,11 +251,20 @@ private fun Note(text: String) {
 
 /** What needs a look, from all modules, each opening where it is dealt with (the shared card, T77). */
 @Composable
-private fun NeedsAttention(items: List<TodayCard>, open: (TodayDestination) -> Unit, modifier: Modifier = Modifier) {
+private fun NeedsAttention(
+    items: List<TodayCard>,
+    open: (TodayDestination) -> Unit,
+    dismissals: AlertDismissals?,
+    modifier: Modifier = Modifier,
+) {
     NeedsAttentionCard(
         items.map { item ->
             val destination = todayDestination(item.link)
-            AttentionItem(item.id, item.kind, item.filledText, item.severity == TodaySeverity.Bad, destination?.let { { open(it) } })
+            AttentionItem(
+                item.id, item.kind, item.filledText, item.severity == TodaySeverity.Bad,
+                onClick = destination?.let { { open(it) } },
+                onDismiss = item.alertId?.let { id -> dismissals?.let { { it.dismiss(id) } } },
+            )
         },
         modifier = modifier,
     )

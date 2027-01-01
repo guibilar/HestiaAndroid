@@ -51,6 +51,10 @@ internal fun alertAction(link: String?, open: (Any) -> Unit, openImport: (accoun
         is TodayDestination.Person, is TodayDestination.Journal, TodayDestination.Inbox, is TodayDestination.Calendar, null -> null
     }
 
+/** The alerts without the ones that the person dismissed here. */
+internal fun LoadState<MoneyAlerts>.without(hidden: Set<String>): LoadState<MoneyAlerts> =
+    if (this is LoadState.Loaded) LoadState.Loaded(value.copy(items = value.items.filter { it.alertId !in hidden })) else this
+
 /** Whether the "Needs attention" card shows: not while it loads, and not when all is well after a complete check. */
 internal val LoadState<MoneyAlerts>.showsCard: Boolean
     get() = when (this) {
@@ -70,6 +74,8 @@ internal fun NeedsAttention(
     retry: () -> Unit,
     open: (Any) -> Unit,
     openImport: (account: String?) -> Unit,
+    /** Dismisses an alert by its id; null for a read-only user. */
+    dismiss: ((alertId: String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (!alerts.showsCard) return
@@ -77,7 +83,13 @@ internal fun NeedsAttention(
     val partial = alerts.valueOrNull?.partial == true
     val onContainer = MaterialTheme.colorScheme.onTertiaryContainer
     NeedsAttentionCard(
-        items.map { item -> AttentionItem(item.id, item.kind, item.filledText, item.severity == TodaySeverity.Bad, alertAction(item.link, open, openImport)) },
+        items.map { item ->
+            AttentionItem(
+                item.id, item.kind, item.filledText, item.severity == TodaySeverity.Bad,
+                onClick = alertAction(item.link, open, openImport),
+                onDismiss = item.alertId.ifBlank { null }?.let { id -> dismiss?.let { { it(id) } } },
+            )
+        },
         modifier = modifier,
         top = {
             if (alerts is LoadState.Failed) {

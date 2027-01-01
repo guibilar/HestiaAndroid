@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -26,6 +27,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -33,6 +36,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +61,7 @@ import com.guibilar.financeinsights.ui.common.ReadableColumn
 import com.guibilar.financeinsights.ui.common.TWO_COLUMNS_WIDTH
 import com.guibilar.financeinsights.ui.common.WIDE_CONTENT_WIDTH
 import com.guibilar.financeinsights.ui.common.SectionCard
+import com.guibilar.financeinsights.ui.common.ShowMessages
 import com.guibilar.financeinsights.ui.common.Skeleton
 import com.guibilar.financeinsights.ui.transactions.TransactionRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -116,13 +121,18 @@ fun MoneyScreen(
     toggleAmounts: (() -> Unit)? = null,
 ) {
     val state by model.state.collectAsState()
+    val hidden by model.dismissals.hidden.collectAsState()
+    val alerts = state.alerts.without(hidden)
+    val snackbar = remember { SnackbarHostState() }
+    ShowMessages(model.messages, snackbar)
     // Back from the background on a new day: today moves on.
     LifecycleResumeEffect(model) {
         model.resumed()
         onPauseOrDispose {}
     }
     val monthName = state.today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US))
-    Column(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding())) {
+    Box(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding())) {
+    Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = {
                 Column {
@@ -156,9 +166,9 @@ fun MoneyScreen(
                     ) {
                         item(span = StaggeredGridItemSpan.FullLine) { HeadlineTiles(state.tiles, model::retryTiles, open) }
                         // The server's Money alerts, the same items as on Today.
-                        if (state.alerts.showsCard) {
+                        if (alerts.showsCard) {
                             item(span = StaggeredGridItemSpan.FullLine) {
-                                NeedsAttention(state.alerts, model::retryAlerts, open, openAccountImport)
+                                NeedsAttention(alerts, model::retryAlerts, open, openAccountImport, if (LocalFinanceCanWrite.current) model.dismissals::dismiss else null)
                             }
                         }
                         item(span = StaggeredGridItemSpan.FullLine) { Pages(open) }
@@ -248,6 +258,8 @@ fun MoneyScreen(
                 }
             }
         }
+    }
+    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 

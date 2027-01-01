@@ -13,7 +13,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.guibilar.financeinsights.FakeAlertsApi
 import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.TodaySamples
 import com.guibilar.financeinsights.core.logic.Money
@@ -54,7 +56,7 @@ class TodayScreenTest {
 
     private fun show(answer: TodayDto = TodaySamples.complete, dark: Boolean = false) {
         api.answer = answer
-        val model = TodayViewModel(api, phoneDay = { LocalDate.of(2026, 10, 4) })
+        val model = TodayViewModel(api, phoneDay = { LocalDate.of(2026, 10, 4) }, alerts = FakeAlertsApi())
         compose.setContent {
             FinanceTheme(ripples = false, darkTheme = dark, dynamicColor = false) {
                 Surface { TodayScreen(model, MODULES, PaddingValues(), open = { opened += it }, openModule = { openedModules += it }, userName = "alex") }
@@ -92,6 +94,17 @@ class TodayScreenTest {
             "4 transactions are in Other because no rule names their merchants",
         )
         shoot(if (dark) "today-dark" else "today")
+    }
+
+    @Test
+    fun `the cross takes an item away`() {
+        show()
+        val text = "NETFLIX went up from $16.49 to $18.99"
+        compose.onNodeWithContentDescription("Dismiss: $text").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onAllNodesWithText(text).assertCountEquals(0)
+        assertShows("4 transactions are in Other because no rule names their merchants", "Undo")
     }
 
     @Test

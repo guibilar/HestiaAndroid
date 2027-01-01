@@ -98,7 +98,7 @@ fun StackedBarChart(
     }
 }
 
-/** Bars side by side per label (a month's income, spending, left over and savings change); values can be negative. */
+/** Bars side by side per label (a month's income, spending, left over, invested and savings change); values can be negative. */
 @Composable
 fun GroupedBarChart(
     labels: List<String>,

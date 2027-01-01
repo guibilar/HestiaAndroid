@@ -39,6 +39,7 @@ data class ChartColors(
     val orange: Color,
     val aqua: Color,
     val magenta: Color,
+    val ochre: Color,
     /** Money in. */
     val positive: Color,
     /** Over a limit, or more spent than before. */
@@ -47,10 +48,11 @@ data class ChartColors(
     val income get() = aqua
     val spending get() = orange
     val net get() = blue
+    val invested get() = ochre
     val savings get() = magenta
 }
 
-// Hearth (the Hestia identity, as on the web): slate blue, terracotta, sage and plum on cream; each at least 3:1.
+// Hearth (the Hestia identity, as on the web): slate blue, terracotta, sage, plum and ochre on cream; each at least 3:1.
 val LightChartColors = ChartColors(
     text = Color(0xFF5B524A),
     muted = Color(0xFF7A6F64),
@@ -60,6 +62,7 @@ val LightChartColors = ChartColors(
     orange = Color(0xFFC2643C),
     aqua = Color(0xFF5F8F5A),
     magenta = Color(0xFFA35D84),
+    ochre = Color(0xFFB08A2E),
     positive = Color(0xFF4F7A4A),
     negative = Color(0xFFB42318),
 )
@@ -73,6 +76,7 @@ val DarkChartColors = ChartColors(
     orange = Color(0xFFE0805A),
     aqua = Color(0xFF86B37F),
     magenta = Color(0xFFC987AB),
+    ochre = Color(0xFFB8923A),
     positive = Color(0xFF86B37F),
     negative = Color(0xFFEC8070),
 )

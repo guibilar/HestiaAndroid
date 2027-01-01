@@ -204,6 +204,8 @@ data class CashFlowMonth(
     val net: Double,
     /** Moved into savings accounts minus moved out; 0 when nothing is recorded on one. */
     val savingsChange: Double = 0.0,
+    /** Moved into investments and GICs minus moved out; 0 also from an older server, which does not send it. */
+    val invested: Double = 0.0,
 )
 
 @Serializable
@@ -213,9 +215,13 @@ data class CashFlowReport(
     val averageMonthlySpending: Double = 0.0,
     val averageMonthlyNet: Double = 0.0,
     val averageMonthlySavingsChange: Double = 0.0,
+    val averageMonthlyInvested: Double = 0.0,
     val averagedMonths: Int = 0,
     val averagesIncludeCurrentMonth: Boolean = false,
 ) {
+    /** Whether money went into or out of investments in any month. */
+    val hasInvested get() = months.any { it.invested != 0.0 }
+
     /** Whether the savings accounts changed in any month: nothing recorded is not the same as nothing saved. */
     val hasSavingsChange get() = months.any { it.savingsChange != 0.0 }
 }

@@ -103,6 +103,8 @@ data class TodayCard(
     val trend: TodayTrend? = null,
     /** A route of the web app, for example "/money/budgets" or "/money/rules#unsorted"; null for none. */
     val link: String? = null,
+    /** For an attention item: its alert, to dismiss it. Null for a tile, and from an older server. */
+    val alertId: String? = null,
 )
 
 @Serializable

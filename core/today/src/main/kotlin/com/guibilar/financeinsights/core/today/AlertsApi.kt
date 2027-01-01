@@ -2,8 +2,10 @@ package com.guibilar.financeinsights.core.today
 
 import com.guibilar.financeinsights.core.logic.DataChanges
 import kotlinx.serialization.Serializable
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 import java.util.concurrent.atomic.AtomicLong
 
@@ -19,6 +21,14 @@ interface AlertsApi {
      */
     @GET("alerts")
     suspend fun alerts(@Query("refresh") refresh: Boolean? = null): AlertsDto
+
+    /** Dismisses an alert (its `alertId`): no list and no push has it until there is news about it. */
+    @POST("alerts/{alertId}/dismiss")
+    suspend fun dismiss(@Path("alertId") alertId: String)
+
+    /** Takes a dismissal back. */
+    @DELETE("alerts/{alertId}/dismiss")
+    suspend fun restore(@Path("alertId") alertId: String)
 
     /**
      * Sends a test push notification to the server's ntfy topic. A 400 says why it can't (push is off, or the topic
