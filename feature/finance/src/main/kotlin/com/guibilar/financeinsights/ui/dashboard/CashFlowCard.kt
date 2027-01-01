@@ -32,7 +32,7 @@ import com.guibilar.financeinsights.ui.common.ColorDot
 import com.guibilar.financeinsights.ui.common.FitText
 import com.guibilar.financeinsights.ui.theme.LocalChartColors
 
-/** Income against spending and what was left over per month, averages first; savings change when there is any. */
+/** Income against spending and what was left over per month, averages first; what was invested and the savings change when there is any. */
 @Composable
 internal fun CashFlow(report: CashFlowReport) {
     val colors = LocalChartColors.current
@@ -42,12 +42,14 @@ internal fun CashFlow(report: CashFlowReport) {
         add(ChartSeries("Income", colors.income, report.months.map { it.income }))
         add(ChartSeries("Spending", colors.spending, report.months.map { it.spending }))
         add(ChartSeries("Left over", colors.net, report.months.map { it.net }))
+        if (report.hasInvested) add(ChartSeries("Invested", colors.invested, report.months.map { it.invested }))
         if (report.hasSavingsChange) add(ChartSeries("Savings change", colors.savings, report.months.map { it.savingsChange }))
     }
     val averages = buildList {
         add(Triple("Income", report.averageMonthlyIncome, colors.income))
         add(Triple("Spending", report.averageMonthlySpending, colors.spending))
         add(Triple("Left over", report.averageMonthlyNet, colors.net))
+        if (report.hasInvested) add(Triple("Invested", report.averageMonthlyInvested, colors.invested))
         if (report.hasSavingsChange) add(Triple("Savings change", report.averageMonthlySavingsChange, colors.savings))
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -77,6 +79,7 @@ internal fun CashFlow(report: CashFlowReport) {
         }
         Text(
             "Averages per month, $caption. Left over is income minus spending." +
+                (if (report.hasInvested) " Invested is what went into investments and GICs, minus what came out." else "") +
                 if (report.hasSavingsChange) " Savings change is what went into your savings accounts, minus what came out." else "",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -114,6 +117,7 @@ private fun CashFlowTable(report: CashFlowReport) {
     val colors = LocalChartColors.current
     val headers = buildList {
         add("Income"); add("Spending"); add("Left over")
+        if (report.hasInvested) add("Invested")
         if (report.hasSavingsChange) add("Savings")
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -123,6 +127,7 @@ private fun CashFlowTable(report: CashFlowReport) {
     report.months.forEach { month ->
         val values = buildList {
             add(month.income); add(month.spending); add(month.net)
+            if (report.hasInvested) add(month.invested)
             if (report.hasSavingsChange) add(month.savingsChange)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {

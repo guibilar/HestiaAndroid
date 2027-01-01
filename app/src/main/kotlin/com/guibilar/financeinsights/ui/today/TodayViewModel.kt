@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.guibilar.financeinsights.core.api.apiCall
 import com.guibilar.financeinsights.core.api.apiError
 import com.guibilar.financeinsights.core.logic.DataChanges
+import com.guibilar.financeinsights.core.today.AlertsApi
 import com.guibilar.financeinsights.core.today.TodayApi
 import com.guibilar.financeinsights.core.today.TodayAgendaItem
 import com.guibilar.financeinsights.core.today.TodayDto
 import com.guibilar.financeinsights.core.today.taskIdOf
+import com.guibilar.financeinsights.ui.common.AlertDismissals
 import com.guibilar.financeinsights.ui.common.UiMessage
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -53,12 +55,17 @@ class TodayViewModel(
     private val saveNote: (suspend (String) -> Unit)? = null,
     /** T106: marks a task done by its id (the app gives the Tasks API). */
     private val completeTask: (suspend (String) -> Unit)? = null,
+    /** Dismisses "Needs attention" items; null: they have no button for that. */
+    alerts: AlertsApi? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TodayState())
     val state: StateFlow<TodayState> = _state.asStateFlow()
 
     private val _messages = Channel<UiMessage>(Channel.BUFFERED)
     val messages: Flow<UiMessage> = _messages.receiveAsFlow()
+
+    val dismissals: AlertDismissals? =
+        alerts?.let { AlertDismissals(it, viewModelScope, _messages::send) { load(refresh = true, quiet = true) } }
 
     /** Jots [text] down for the Inbox (T106); [saved] clears the field. */
     fun jot(text: String, saved: () -> Unit = {}) {

@@ -57,7 +57,7 @@ object TodaySamples {
         values: Map<String, TodayValue>,
         severity: TodaySeverity,
         link: String?,
-    ) = TodayCard("money.$id", "Money", TodayCardType.Attention, kind, title, null, text, values, severity, null, link)
+    ) = TodayCard("money.$id", "Money", TodayCardType.Attention, kind, title, null, text, values, severity, null, link, "alert-money.$id")
 
     val spent = tile(
         "spent-this-month", "spent", "Spent this month", TodayValue.money(186.89),

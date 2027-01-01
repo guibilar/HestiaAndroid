@@ -503,6 +503,7 @@ fun MainScreen(
                                     // T106: a note jotted on Today goes to the Inbox; a task ticked there is done.
                                     saveNote = { text -> client.api<InboxApi>().add(InboxText(text)) },
                                     completeTask = { id -> client.api<TasksApi>().done(id) },
+                                    alerts = alertsApi,
                                 )
                             },
                             canWrite = canWrite,

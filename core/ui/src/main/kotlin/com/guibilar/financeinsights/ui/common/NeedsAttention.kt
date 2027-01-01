@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,8 +43,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.guibilar.financeinsights.ui.theme.LocalChartColors
 
-/** One line of a "Needs attention" card: its kind (for the icon), its text, and where a tap goes (null for nowhere). */
-data class AttentionItem(val key: String, val kind: String, val text: String, val bad: Boolean = false, val onClick: (() -> Unit)? = null)
+/**
+ * One line of a "Needs attention" card: its kind (for the icon), its text, where a tap goes (null for nowhere), and what
+ * dismisses it (null: it has no button for that).
+ */
+data class AttentionItem(
+    val key: String,
+    val kind: String,
+    val text: String,
+    val bad: Boolean = false,
+    val onClick: (() -> Unit)? = null,
+    val onDismiss: (() -> Unit)? = null,
+)
 
 /** "Needs attention" icons by alert kind: one list for Today and Money (T77). A kind not in it gets a general icon. */
 fun attentionIcon(kind: String): ImageVector = when (kind) {
@@ -69,7 +81,7 @@ fun attentionIcon(kind: String): ImageVector = when (kind) {
 
 /**
  * The "Needs attention" card of Today and of the Money pages (T77): a heading, [top] (for example an error with "Try
- * again"), one row per item (an item with a destination has an arrow and is a button), and [bottom] (a note).
+ * again"), one row per item (an item with a destination has an arrow and is a button; an item that can go away has a cross), and [bottom] (a note).
  */
 @Composable
 fun NeedsAttentionCard(
@@ -96,7 +108,8 @@ fun NeedsAttentionCard(
                 Row(
                     Modifier.fillMaxWidth()
                         .then(if (item.onClick != null) Modifier.clickable(role = Role.Button, onClick = item.onClick) else Modifier)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        // The button of a cross has its own room around it.
+                        .then(if (item.onDismiss != null) Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp) else Modifier.padding(horizontal = 16.dp, vertical = 8.dp)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -108,6 +121,11 @@ fun NeedsAttentionCard(
                     Spacer(Modifier.width(12.dp))
                     Text(item.text, style = MaterialTheme.typography.bodyMedium, color = onContainer, modifier = Modifier.weight(1f))
                     if (item.onClick != null) Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(16.dp), tint = onContainer)
+                    if (item.onDismiss != null) {
+                        IconButton(onClick = item.onDismiss) {
+                            Icon(Icons.Outlined.Close, "Dismiss: ${item.text}", Modifier.size(18.dp), tint = onContainer)
+                        }
+                    }
                 }
             }
             bottom()

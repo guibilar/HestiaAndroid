@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -64,6 +65,19 @@ class MoneyHomeTest {
         alerts.answer = AlertSamples.many
         home()
         shoot("money-alerts")
+    }
+
+    @Test
+    fun `the cross takes an alert away, and the last one takes the card away`() {
+        home()
+        AlertSamples.complete.alerts.filter { it.module == "Money" }.forEach {
+            compose.onNodeWithContentDescription("Dismiss: ${it.filledText}").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText(it.filledText).assertDoesNotExist()
+            assertEquals(it.alertId, alerts.dismissed.last())
+        }
+        compose.onNodeWithText("Needs attention").assertDoesNotExist()
+        compose.onNodeWithText("Undo").assertExists()
     }
 
     @Test

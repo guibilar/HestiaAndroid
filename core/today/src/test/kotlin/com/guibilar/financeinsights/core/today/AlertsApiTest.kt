@@ -69,6 +69,18 @@ class AlertsApiTest {
     }
 
     @Test
+    fun `dismisses an alert, and takes it back`() = runTest {
+        repeat(2) { server.enqueue(MockResponse.Builder().code(204).build()) }
+
+        api().dismiss("a1")
+        api().restore("a1")
+
+        val requests = List(2) { server.takeRequest() }
+        assertEquals(listOf("POST", "DELETE"), requests.map { it.method })
+        assertEquals(List(2) { "/api/alerts/a1/dismiss" }, requests.map { it.url.encodedPath })
+    }
+
+    @Test
     fun `asks for a fresh check only when told to`() = runTest {
         repeat(2) { server.enqueue(MockResponse.Builder().body("""{"modules":[],"alerts":[]}""").build()) }
 

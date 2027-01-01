@@ -1,18 +1,27 @@
 package com.guibilar.financeinsights.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.guibilar.financeinsights.AlertSamples
 import com.guibilar.financeinsights.FakeAlertsApi
 import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.core.model.BreakdownInterval
+import com.guibilar.financeinsights.core.model.CashFlowMonth
+import com.guibilar.financeinsights.core.model.CashFlowReport
+import com.guibilar.financeinsights.ui.dashboard.CashFlow
 import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
@@ -62,6 +71,25 @@ class ScreenshotTest {
         compose.onNodeWithText("Table").performClick()
         compose.waitForIdle()
         shoot(if (dark) "dashboard-table-dark" else "dashboard-table")
+    }
+
+    @Test
+    fun cashFlowWithInvestments() {
+        fun month(name: String, income: Double, spending: Double, savings: Double, invested: Double) =
+            CashFlowMonth(name, income, spending, income - spending, savings, invested)
+        val report = CashFlowReport(
+            months = listOf(
+                month("Jul 2026", 6000.0, 4100.0, 900.0, 1000.0),
+                // A GIC bought with the savings: the savings go down, and the investments go up.
+                month("Aug 2026", 6000.0, 3900.0, -8500.0, 10000.0),
+                month("Sep 2026", 6200.0, 4600.0, 1100.0, 500.0),
+            ),
+            averageMonthlyIncome = 6066.67, averageMonthlySpending = 4200.0, averageMonthlyNet = 1866.67,
+            averageMonthlySavingsChange = -2166.67, averageMonthlyInvested = 3833.33, averagedMonths = 3,
+        )
+        show { Column(Modifier.padding(16.dp)) { CashFlow(report) } }
+        compose.onAllNodesWithText("Invested").onFirst().assertExists()
+        shoot("cash-flow-invested")
     }
 
     @Test
