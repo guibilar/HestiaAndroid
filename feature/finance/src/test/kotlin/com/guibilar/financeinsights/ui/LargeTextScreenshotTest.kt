@@ -14,7 +14,7 @@ import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.ui.budgets.BudgetsScreen
 import com.guibilar.financeinsights.ui.budgets.BudgetsViewModel
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
-import com.guibilar.financeinsights.ui.money.MoneyHomeScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.settings.AccountsScreen
 import com.guibilar.financeinsights.ui.settings.AccountsViewModel
 import com.guibilar.financeinsights.ui.settings.RulesScreen
@@ -89,7 +89,7 @@ class LargeTextScreenshotTest {
 
     @Test fun money() {
         val model = DashboardViewModel(api, alerts, todayCards) { LocalDate.of(2026, 10, 3) }
-        show { MoneyHomeScreen(model, PaddingValues(), onBack = {}, open = {}, openImport = {}) }
+        show { MoneyScreen(model, account, {}, PaddingValues(), onBack = {}, open = {}, openImport = {}) }
         shoot("money")
     }
 }

@@ -39,6 +39,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -129,6 +131,7 @@ fun InvestmentsScreen(model: InvestmentsViewModel, contentPadding: PaddingValues
     var cashingOut by remember { mutableStateOf<Gic?>(null) }
     var deleting by remember { mutableStateOf<Gic?>(null) }
     var planning by remember { mutableStateOf(false) }
+    var openReport by rememberSaveable { mutableStateOf<GicReport?>(null) }
     LifecycleResumeEffect(model) {
         model.resumed()
         onPauseOrDispose {}
@@ -169,9 +172,7 @@ fun InvestmentsScreen(model: InvestmentsViewModel, contentPadding: PaddingValues
                             if (report.count > 0) {
                                 item { Tiles(report) }
                                 item { Ladder(report) }
-                                if (report.years.size > 1) item { Years(report) }
                             }
-                            if (data.payments.isNotEmpty()) item { ComingPayments(data.payments) }
                             item { Text("Your GICs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
                             items(gics, key = { it.id }) { gic ->
                                 GicRow(gic, data.renewalOf(gic), actions, model.today())
@@ -185,15 +186,31 @@ fun InvestmentsScreen(model: InvestmentsViewModel, contentPadding: PaddingValues
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            // Below the GICs: on a phone, the list with its buttons stays near.
-                            item {
-                                val year by model.taxYear.collectAsState()
-                                val tax by model.tax.collectAsState()
-                                TaxInterest(tax, year, taxYears(data.gics, model.today().year), model::setTaxYear, model::retryTax)
+                            // Below the GICs, closed until one is picked: on a phone, the list with its buttons stays near.
+                            val reports = GicReport.entries.filter {
+                                when (it) {
+                                    GicReport.Years -> report.count > 0 && report.years.size > 1
+                                    GicReport.Payments -> data.payments.isNotEmpty()
+                                    else -> true
+                                }
                             }
-                            item {
-                                val returns by model.returns.collectAsState()
-                                Returns(returns, model::retryReturns)
+                            item { ReportPicker(reports, openReport) { openReport = if (openReport == it) null else it } }
+                            openReport?.takeIf { it in reports }?.let { picked ->
+                                item(key = picked) {
+                                    when (picked) {
+                                        GicReport.Years -> Years(report)
+                                        GicReport.Payments -> ComingPayments(data.payments)
+                                        GicReport.Tax -> {
+                                            val year by model.taxYear.collectAsState()
+                                            val tax by model.tax.collectAsState()
+                                            TaxInterest(tax, year, taxYears(data.gics, model.today().year), model::setTaxYear, model::retryTax)
+                                        }
+                                        GicReport.Returns -> {
+                                            val returns by model.returns.collectAsState()
+                                            Returns(returns, model::retryReturns)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -218,6 +235,25 @@ fun InvestmentsScreen(model: InvestmentsViewModel, contentPadding: PaddingValues
             onConfirm = { model.delete(gic) },
             onDismiss = { deleting = null },
         )
+    }
+}
+
+/** The reports below the GICs; one is open at a time, as on the web. */
+private enum class GicReport(val label: String) {
+    Years("What comes back each year"),
+    Payments("Coming payments"),
+    Tax("Interest for your tax return"),
+    Returns("Return after inflation"),
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReportPicker(reports: List<GicReport>, open: GicReport?, pick: (GicReport) -> Unit) {
+    Column {
+        Text("Reports", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            reports.forEach { report -> FilterChip(report == open, onClick = { pick(report) }, label = { Text(report.label) }) }
+        }
     }
 }
 

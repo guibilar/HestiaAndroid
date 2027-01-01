@@ -14,7 +14,7 @@ import com.guibilar.financeinsights.FakeAlertsApi
 import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.core.logic.Money
-import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
 import org.junit.After
@@ -58,7 +58,7 @@ class PrivacyModeTest {
         compose.setContent {
             FinanceTheme(ripples = false, darkTheme = false, dynamicColor = false) {
                 Surface {
-                    DashboardScreen(
+                    MoneyScreen(
                         model, AccountInfo("dev", "s"), {}, PaddingValues(), {},
                         amountsHidden = hidden.value,
                         toggleAmounts = { hidden.value = !hidden.value },

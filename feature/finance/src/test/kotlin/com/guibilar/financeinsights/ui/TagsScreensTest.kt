@@ -87,6 +87,9 @@ class TagsScreensTest {
 
         compose.onNode(hasContentDescription("METRO 221", substring = true)).performClick()
         compose.waitForIdle()
+        // The closed "More" names the tags.
+        compose.onNodeWithText("Vacation 2026, Tax deductible", substring = true).assertExists()
+        compose.onNodeWithText("More").performScrollTo().performClick()
         compose.onNodeWithText("#Vacation 2026").performScrollTo().assertExists()
         compose.onNode(hasSetTextAction() and hasText("Add a tag")).performScrollTo().performTextInput("Gifts")
         compose.onNodeWithText("Create").performClick()

@@ -1,5 +1,6 @@
 package com.guibilar.financeinsights.ui.transactions
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,7 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddTask
 import androidx.compose.material.icons.outlined.Chair
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,9 +49,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.guibilar.financeinsights.FinanceDocuments
 import com.guibilar.financeinsights.FinanceHome
@@ -80,7 +84,7 @@ private const val PREVIEW_DEBOUNCE_MS = 300L
 
 /**
  * One transaction: what the bank says (date, amount, account) and what can be corrected (description, category,
- * what it counts as, its note and tags), linking it to a budget, its documents ([documents]; none without it), and
+ * its note and budget, and under "More" what it counts as and its tags), its documents ([documents]; none without it), and
  * deleting it. A new category can spread to similar transactions with a rule, as on the web.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -131,6 +135,12 @@ private fun EditTransaction(
     var flow by rememberSaveable { mutableStateOf(transaction.flow) }
     var note by rememberSaveable { mutableStateOf(transaction.note.orEmpty()) }
     var tagIds by rememberSaveable { mutableStateOf(transaction.tags.map { it.id }) }
+    // The linked budget stays pickable when it is no longer an active one.
+    val linkable = listOfNotNull(transaction.budget?.let { BudgetChoice(it.id, it.name) }).let { own ->
+        own + budgets.map { BudgetChoice(it.id, it.name) }.filter { it !in own }
+    }
+    var budgetId by rememberSaveable { mutableStateOf(transaction.budget?.id) }
+    var more by rememberSaveable { mutableStateOf(false) }
     var alsoSimilar by rememberSaveable { mutableStateOf(false) }
     var keyword by rememberSaveable { mutableStateOf(suggestRuleKeyword(transaction.description)) }
     var preview by remember { mutableStateOf<CategoryRulePreview?>(null) }
@@ -243,12 +253,6 @@ private fun EditTransaction(
                 )
             }
         }
-        Text("Counts as", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            flows.forEach { option -> FilterChip(flow == option, onClick = { flow = option }, label = { Text(option.label) }) }
-        }
-        Text(flow.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TagPicker(tagOptions, tagIds, onChange = { tagIds = it }, onCreate = model::createTag)
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },
@@ -262,6 +266,43 @@ private fun EditTransaction(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        if (linkable.isNotEmpty()) {
+            DropdownPicker(
+                label = "Budget",
+                options = listOf<BudgetChoice?>(null) + linkable,
+                selected = linkable.firstOrNull { it.id == budgetId },
+                text = { it?.name ?: "No budget" },
+                onPick = { budgetId = it?.id },
+            )
+        }
+        // What is seldom changed waits closed, with what it says now.
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { more = !more }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("More", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (!more) {
+                    Text(
+                        "Counts as ${flow.label} · " + tagOptions.filter { it.id in tagIds }.joinToString(", ") { it.name }.ifEmpty { "no tags" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+        }
+        if (more) {
+            Text("Counts as", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                flows.forEach { option -> FilterChip(flow == option, onClick = { flow = option }, label = { Text(option.label) }) }
+            }
+            Text(flow.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TagPicker(tagOptions, tagIds, onChange = { tagIds = it }, onCreate = model::createTag)
+        }
+
         if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         Button(
             enabled = !saving && descriptionError == null && keywordError == null && noteError == null,
@@ -271,6 +312,11 @@ private fun EditTransaction(
                 scope.launch {
                     val update = editUpdate(transaction, description, categoryId, flow, note, tagIds)
                     error = model.saveEdit(transaction, update, rule)
+                    // The edit is saved: if only the budget fails, the sheet stays open and says so.
+                    if (error == null && budgetId != transaction.budget?.id) {
+                        val picked = budgets.firstOrNull { it.id == budgetId }
+                        error = if (picked == null) model.unlink(transaction) else model.link(transaction, picked)
+                    }
                     saving = false
                     if (error == null) close()
                 }
@@ -280,32 +326,38 @@ private fun EditTransaction(
             if (saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Save")
         }
 
-        HorizontalDivider()
-        BudgetLink(transaction, budgets, model, onDone = ::close)
         if (documents != null && documentsModel != null) {
             HorizontalDivider()
             TransactionDocumentsSection(documentsModel, documents)
         }
-        if (home != null && home.canWrite) {
-            HorizontalDivider()
-            AddToInventory {
-                home.addToInventory(transaction)
-                close()
-            }
-        }
-        if (tasks != null && tasks.canWrite) {
+        val inventory = home?.takeIf { it.canWrite }
+        val todo = tasks?.takeIf { it.canWrite }
+        if (inventory != null || todo != null) {
             HorizontalDivider()
             var adding by remember { mutableStateOf(false) }
             var failure by remember { mutableStateOf<String?>(null) }
-            AddTask(busy = adding, failure = failure) {
-                adding = true
-                failure = null
-                scope.launch {
-                    failure = tasks.addTask(transaction)
-                    adding = false
-                    if (failure == null) close()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // A new item of the home with this purchase's description, price and day (T88).
+                if (inventory != null) {
+                    AddButton(Icons.Outlined.Chair, "Add to inventory") {
+                        inventory.addToInventory(transaction)
+                        close()
+                    }
+                }
+                // A task named after the transaction, linked to it; the task then opens to change its details (T86).
+                if (todo != null) {
+                    AddButton(Icons.Outlined.AddTask, "Add task", enabled = !adding) {
+                        adding = true
+                        failure = null
+                        scope.launch {
+                            failure = todo.addTask(transaction)
+                            adding = false
+                            if (failure == null) close()
+                        }
+                    }
                 }
             }
+            failure?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
         HorizontalDivider()
         TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
@@ -360,56 +412,8 @@ fun editUpdate(
     )
 }
 
-/** Which budget it counts towards: unlink it, or link it to an active one. */
-@Composable
-private fun BudgetLink(transaction: Transaction, budgets: List<Budget>, model: TransactionsViewModel, onDone: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var picked by remember { mutableStateOf<Budget?>(null) }
-    Text("Budget", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-    val linked = transaction.budget
-    if (linked != null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Counts towards “${linked.name}”", Modifier.weight(1f))
-            OutlinedButton(enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    error = model.unlink(transaction)
-                    busy = false
-                    if (error == null) onDone()
-                }
-            }) {
-                Icon(Icons.Outlined.LinkOff, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Unlink")
-            }
-        }
-    } else if (budgets.isEmpty()) {
-        Text("No active budgets to link it to.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DropdownPicker(
-                label = "Link to",
-                options = budgets,
-                selected = picked,
-                text = { it?.name ?: "Choose a budget" },
-                onPick = { picked = it },
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(enabled = picked != null && !busy, onClick = {
-                val budget = picked ?: return@OutlinedButton
-                busy = true
-                scope.launch {
-                    error = model.link(transaction, budget)
-                    busy = false
-                    if (error == null) onDone()
-                }
-            }) { Text("Link") }
-        }
-    }
-    if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-}
+/** A budget to pick for a transaction. */
+private data class BudgetChoice(val id: String, val name: String)
 
 /** A deleted transaction: what it was, and restoring it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -493,39 +497,11 @@ fun TransactionDetailsSheet(
     }
 }
 
-/** "Add task" (T86): a task named after the transaction, linked to it; the task then opens to change its details. */
 @Composable
-private fun AddTask(busy: Boolean, failure: String?, add: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Tasks", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        OutlinedButton(onClick = add, enabled = !busy) {
-            Icon(Icons.Outlined.AddTask, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Add task")
-        }
-        Text(
-            "Adds a task about this transaction, linked to it, and opens it.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        failure?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-    }
-}
-
-/** "Add to inventory" (T88): a new item of the home with this purchase's description, price and day. */
-@Composable
-private fun AddToInventory(add: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Home", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        OutlinedButton(onClick = add) {
-            Icon(Icons.Outlined.Chair, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Add to inventory")
-        }
-        Text(
-            "Adds a thing you bought to the home inventory, with this name, price and day.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun AddButton(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled) {
+        Icon(icon, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label)
     }
 }

@@ -1,6 +1,7 @@
 package com.guibilar.financeinsights.ui.common
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.con
 @Composable
 fun ReadableColumn(maxWidth: Dp = READABLE_WIDTH, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content() }
+        // A column: a page with a note above its list must not draw the list over the note.
+        Column(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content() }
     }
 }

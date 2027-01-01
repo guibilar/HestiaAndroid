@@ -9,10 +9,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.guibilar.financeinsights.FakeAuthApi
-import com.guibilar.financeinsights.ui.settings.AccountSettingsScreen
+import com.guibilar.financeinsights.ui.settings.AppSettingsScreen
 import com.guibilar.financeinsights.ui.settings.AccountSettingsViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
 import org.junit.Assert.assertEquals
+import androidx.test.core.app.ApplicationProvider
+import com.guibilar.financeinsights.data.AppPreferences
+import com.guibilar.financeinsights.data.FinancePreferences
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,9 +29,12 @@ class SignOutTest {
     fun `signing out of this phone asks first`() {
         var signedOut = 0
         val model = AccountSettingsViewModel(FakeAuthApi())
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         compose.setContent {
             FinanceTheme(ripples = false, dynamicColor = false) {
-                Surface { AccountSettingsScreen(model, AccountInfo("dev", "https://finance.example.ts.net"), { signedOut++ }, PaddingValues()) {} }
+                Surface {
+                    AppSettingsScreen(AppPreferences(context), FinancePreferences(context), null, PaddingValues(), onBack = {}, account = AccountInfo("dev", "https://finance.example.ts.net"), accountModel = model, onSignOut = { signedOut++ }, canWrite = true)
+                }
             }
         }
         compose.onNodeWithText("Sign out of this phone").performScrollTo().performClick()

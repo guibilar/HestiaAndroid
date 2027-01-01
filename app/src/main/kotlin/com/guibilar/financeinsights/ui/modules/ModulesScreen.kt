@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.Card
@@ -56,7 +55,6 @@ fun ModulesScreen(
     contentPadding: PaddingValues,
     open: (HestiaModule) -> Unit,
     openSettings: () -> Unit,
-    openAccount: () -> Unit,
     /** A short note on a module's card, by module id, for example "3 overdue" on Tasks (T86). */
     badges: Map<String, String> = emptyMap(),
     /** The Timeline: what happened in every module, day by day. */
@@ -96,15 +94,9 @@ fun ModulesScreen(
                         )
                         ListItem(
                             headlineContent = { Text("Settings") },
-                            supportingContent = { Text("Theme, app lock, notifications") },
+                            supportingContent = { Text("Theme, app lock, notifications, and your account (${account.username})") },
                             leadingContent = { Icon(Icons.Outlined.Settings, null, tint = MaterialTheme.colorScheme.primary) },
                             modifier = Modifier.clickable(onClick = openSettings),
-                        )
-                        ListItem(
-                            headlineContent = { Text(account.username) },
-                            supportingContent = { Text("Password, sessions, signing out") },
-                            leadingContent = { Icon(Icons.Outlined.ManageAccounts, null, tint = MaterialTheme.colorScheme.primary) },
-                            modifier = Modifier.clickable(onClick = openAccount),
                         )
                         Text(
                             "Hestia $version",

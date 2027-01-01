@@ -31,6 +31,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.OutlinedButton
+import com.guibilar.financeinsights.ui.AccountInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,7 +69,7 @@ import com.guibilar.financeinsights.security.authenticate
 import com.guibilar.financeinsights.security.canAuthenticate
 import kotlinx.coroutines.flow.emptyFlow
 
-/** The app's own settings, kept on this phone: how it looks, the app lock, and notifications. */
+/** All the settings: how the app looks, the app lock and notifications (kept on this phone), and the account. */
 @Composable
 fun AppSettingsScreen(
     preferences: AppPreferences,
@@ -76,6 +79,11 @@ fun AppSettingsScreen(
     onBack: () -> Unit,
     /** The alert notifications (T68); null hides their switches. */
     alertSettings: AlertNotificationSettings? = null,
+    /** The account at the end of the page; null hides it (in tests). */
+    account: AccountInfo? = null,
+    accountModel: AccountSettingsViewModel? = null,
+    onSignOut: suspend () -> Unit = {},
+    canWrite: Boolean = false,
 ) {
     val context = LocalContext.current
     val hostActivity = LocalActivity.current
@@ -142,8 +150,8 @@ fun AppSettingsScreen(
         }
     }
 
-    SettingsScaffold("Settings", onBack, contentPadding, emptyFlow()) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+    SettingsScaffold("Settings", onBack, contentPadding, accountModel?.messages ?: emptyFlow()) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp).imePadding()) {
             Heading("Appearance")
             Column(Modifier.selectableGroup()) {
                 ThemeChoice.entries.forEach { choice ->
@@ -192,7 +200,7 @@ fun AppSettingsScreen(
             SwitchRow(
                 "Hide amounts",
                 "Privacy mode: every amount reads \"${Money.HIDDEN}\", here, on the widget and in notifications. " +
-                    "Also on the dashboard's eye button.",
+                    "Also on the eye button of Money.",
                 hideAmounts,
             ) { preferences.setHideAmounts(it) }
             SwitchRow(
@@ -241,6 +249,21 @@ fun AppSettingsScreen(
             ) { switch("review", it) }
             alertsNote?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            if (accountModel != null && canWrite) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedButton(onClick = { accountModel.sendTestPush() }, modifier = Modifier.fillMaxWidth()) { Text("Send a test notification") }
+                    Text(
+                        "Tests the server's own push (ntfy), which is apart from the notifications above.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (account != null && accountModel != null) {
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Heading("Account")
+                AccountSection(accountModel, account, onSignOut)
             }
         }
     }

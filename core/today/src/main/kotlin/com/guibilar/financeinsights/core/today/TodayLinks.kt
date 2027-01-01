@@ -8,7 +8,7 @@ import java.net.URLDecoder
 // both use this map, so it is here and not in one of them.
 
 /** A finance page that a link leads to. Each Money page turns it into its route. */
-enum class MoneyLink { Home, Dashboard, Transactions, Import, Budgets, NetWorth, Subscriptions, Review, Rules, Categories, Tags, Accounts, Investments }
+enum class MoneyLink { Home, Transactions, Import, Budgets, NetWorth, Subscriptions, Review, Rules, Categories, Tags, Accounts, Investments }
 
 /** A page of the app that a Today card or an alert opens. */
 sealed interface TodayDestination {
@@ -60,8 +60,8 @@ sealed interface TodayDestination {
 
 /** The finance pages by their web path (under "/money"), as the web app names them (`money.routes.ts`). */
 private val moneyPages = mapOf(
-    "" to MoneyLink.Dashboard,
-    "dashboard" to MoneyLink.Dashboard,
+    "" to MoneyLink.Home,
+    "dashboard" to MoneyLink.Home,
     "transactions" to MoneyLink.Transactions,
     "budgets" to MoneyLink.Budgets,
     "subscriptions" to MoneyLink.Subscriptions,

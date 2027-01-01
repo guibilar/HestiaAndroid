@@ -67,13 +67,20 @@ class InvestmentsScreenTest {
         compose.waitForIdle()
     }
 
+    /** Opens a report below the GICs. */
+    private fun openReport(name: String) {
+        scrollTo(name)
+        compose.onNodeWithText(name).performClick()
+        compose.waitForIdle()
+    }
+
     @Test
     fun investments() {
         show()
         compose.onNodeWithText("Worth today").assertExists()
         compose.onNodeWithText("$40,045.65").assertExists()
         compose.onNodeWithText("The ladder").assertExists()
-        compose.onNodeWithText("Nothing matures in 2029, 2030.").assertExists()
+        compose.onNodeWithText("Nothing matures in 2029, 2030.").assertDoesNotExist()
         shoot("investments")
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Renewed:", substring = true))
         compose.onNodeWithText("Renewed: EQ Bank at 4.25% from Nov 15, 2025").assertExists()
@@ -83,12 +90,18 @@ class InvestmentsScreenTest {
     @Test
     fun investmentsReports() {
         show()
-        scrollTo("Coming payments")
+        openReport("What comes back each year")
+        scrollTo("Nothing matures in 2029, 2030.")
+        openReport("Coming payments")
+        scrollTo("$16,376.40 comes back in the next twelve months")
         compose.onNodeWithText("$16,376.40 comes back in the next twelve months").assertExists()
         compose.onNodeWithText("Interest · Jan 10, 2027 · Savings", substring = true).assertExists()
+        openReport("Return after inflation")
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("to August 2026", substring = true))
-        compose.onNodeWithText("$1,135.40", substring = true).assertExists()
         compose.onNodeWithText("to August 2026", substring = true).assertExists()
+        openReport("Interest for your tax return")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Tax year"))
+        compose.onNodeWithText("$1,135.40", substring = true).assertExists()
         shoot("investments-reports")
         compose.onNodeWithText("Tax year").performClick()
         compose.waitForIdle()
@@ -102,11 +115,13 @@ class InvestmentsScreenTest {
         api.gicEventList = (1..7).map { GicEvent("g", "Oaken $it", "TFSA", "2026-11-0$it", GicEventKind.InterestPayment, 10.0) }
         api.gicReturnsReport = GicReturnsReport()
         show()
+        openReport("Coming payments")
         scrollTo("Show all 7")
         compose.onNodeWithText("Oaken 6", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Show all 7").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Oaken 7", substring = true).assertExists()
+        openReport("Return after inflation")
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("The return shows when a GIC has started."))
     }
 

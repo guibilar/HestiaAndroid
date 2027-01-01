@@ -68,7 +68,7 @@ class TabletShellTest {
         shoot("tablet-transactions")
         compose.onNode(hasContentDescription("NO FRILLS #3121", substring = true)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Counts as").assertExists()
+        compose.onNodeWithText("Description").assertExists()
         shoot("tablet-transaction-sheet")
     }
 }

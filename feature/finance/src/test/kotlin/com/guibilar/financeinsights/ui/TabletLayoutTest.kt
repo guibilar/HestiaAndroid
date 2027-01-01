@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
@@ -14,9 +15,8 @@ import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.ui.budgets.BudgetsScreen
 import com.guibilar.financeinsights.ui.budgets.BudgetsViewModel
-import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
-import com.guibilar.financeinsights.ui.money.MoneyHomeScreen
 import com.guibilar.financeinsights.ui.settings.NetWorthScreen
 import com.guibilar.financeinsights.ui.settings.NetWorthViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
@@ -58,12 +58,12 @@ class TabletLayoutTest {
     @Test
     fun `the dashboard's cards sit in two columns, the tiles in one row`() {
         val model = DashboardViewModel(api, alerts, todayCards) { today }
-        show { DashboardScreen(model, account, {}, PaddingValues(), {}) }
+        show { MoneyScreen(model, account, {}, PaddingValues(), {}) }
         val forecast = bounds("Where the month is heading")
         val byCategory = bounds("By category")
         assertTrue("side by side", byCategory.left > forecast.right)
         assertTrue("in the same row", byCategory.top < forecast.bottom)
-        assertEquals("the four tiles in one row", bounds("Spent this month").top, bounds("Budgets").top)
+        assertEquals("the four tiles in one row", bounds("Spent this month").top, compose.onAllNodesWithText("Budgets")[0].getUnclippedBoundsInRoot().top)
         // The page stops growing past a glance: centred in the window.
         assertTrue(forecast.left > 16.dp)
         shoot("tablet-dashboard")
@@ -91,14 +91,5 @@ class TabletLayoutTest {
         assertTrue(months.top > assets.bottom && accounts.top > months.bottom)
         assertTrue("a centred column", assets.left > 200.dp)
         shoot("tablet-net-worth")
-    }
-
-    @Test
-    fun `the Money home is a centred column`() {
-        val model = DashboardViewModel(api, alerts, todayCards) { today }
-        show { MoneyHomeScreen(model, PaddingValues(), onBack = {}, open = {}, openImport = {}) }
-        val entry = bounds("Subscriptions")
-        assertTrue("not at the window's edge", entry.left > 200.dp)
-        shoot("tablet-money")
     }
 }

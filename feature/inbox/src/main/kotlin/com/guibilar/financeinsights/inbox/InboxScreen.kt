@@ -35,6 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -246,15 +249,32 @@ private fun NoteCard(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (note.doneAt == null) {
                         Button(onClick = { model.sortTo(note, NoteTarget.Task) }, enabled = !busy) { Text("To task") }
-                        OutlinedButton(onClick = { model.sortTo(note, NoteTarget.Journal) }, enabled = !busy) { Text("To journal") }
                         OutlinedButton(onClick = { model.done(note) }, enabled = !busy) { Text("Done") }
-                        TextButton(onClick = { edit(note) }) { Text("Edit") }
+                        NoteMenu(busy, toJournal = { model.sortTo(note, NoteTarget.Journal) }, edit = { edit(note) }, delete = { delete(note) })
                     } else {
                         OutlinedButton(onClick = { model.reopen(note) }, enabled = !busy) { Text("Undo") }
+                        TextButton(onClick = { delete(note) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                     }
-                    TextButton(onClick = { delete(note) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                 }
             }
+        }
+    }
+}
+
+/** The less usual actions of a note to sort. */
+@Composable
+private fun NoteMenu(busy: Boolean, toJournal: () -> Unit, edit: () -> Unit, delete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    fun pick(action: () -> Unit) {
+        open = false
+        action()
+    }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, "More actions") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("To journal") }, onClick = { pick(toJournal) }, enabled = !busy)
+            DropdownMenuItem(text = { Text("Edit") }, onClick = { pick(edit) })
+            DropdownMenuItem(text = { Text("Delete", color = MaterialTheme.colorScheme.error) }, onClick = { pick(delete) })
         }
     }
 }

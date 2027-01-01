@@ -135,7 +135,7 @@ class ShellNavigationTest {
 
     // What shows only on these pages.
     private val today = "Your day"
-    private val moneyHome = "Overview"
+    private val moneyHome = "Setup"
     private val modules = "Spending, budgets and net worth"
 
     @Test
@@ -185,7 +185,6 @@ class ShellNavigationTest {
     fun `each quick action opens its page over the Money home`() {
         show()
         val pages = listOf(
-            QuickAction.Dashboard to "Where the month is heading",
             QuickAction.Budgets to "Budgets",
             QuickAction.Subscriptions to "Subscriptions",
             QuickAction.Review to "Review",
@@ -201,6 +200,12 @@ class ShellNavigationTest {
             back()
             assertShows("Today after $action", today)
         }
+        // The widget opens the Money page itself, also from a page over it.
+        quick(QuickAction.Budgets)
+        quick(QuickAction.Dashboard)
+        assertShows("the Money page", moneyHome)
+        back()
+        assertShows("Today", today)
     }
 
     @Test

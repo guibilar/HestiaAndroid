@@ -37,8 +37,8 @@ class TodayLinksTest {
     @Test
     fun `the other finance pages open their pages`() {
         val pages = mapOf(
-            "/money" to MoneyLink.Dashboard,
-            "/money/" to MoneyLink.Dashboard,
+            "/money" to MoneyLink.Home,
+            "/money/" to MoneyLink.Home,
             "/money/review" to MoneyLink.Review,
             "/money/categories" to MoneyLink.Categories,
             "/money/tags" to MoneyLink.Tags,
