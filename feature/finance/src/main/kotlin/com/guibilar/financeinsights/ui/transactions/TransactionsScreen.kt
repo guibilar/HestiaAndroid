@@ -367,6 +367,7 @@ fun TransactionsScreen(
                                                         onLongClick = if (!canWrite || state.showDeleted || stale) null else ({ model.toggleSelected(transaction.id) }),
                                                         selected = if (selecting) transaction.id in state.selected else null,
                                                         documents = documentCounts[transaction.id.lowercase()] ?: 0,
+                                                        today = state.today,
                                                     )
                                                 }
                                             }
