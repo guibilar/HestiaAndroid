@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The backgrounds of the app icon that the person can pick in Settings (AppIcon), from the Hearth colours. -->
+<resources>
+    <color name="icon_terracotta">#B5562F</color>
+    <color name="icon_sage">#4F7A4A</color>
+    <color name="icon_honey">#C28724</color>
+    <color name="icon_dark">#2B2622</color>
+</resources>

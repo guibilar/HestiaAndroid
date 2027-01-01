@@ -1,15 +1,12 @@
 package com.guibilar.financeinsights
 
 import android.app.Application
-import android.content.Intent
 import androidx.compose.runtime.mutableStateOf
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
 import com.guibilar.financeinsights.alerts.Alerts
 import com.guibilar.financeinsights.core.api.FinanceApi
 import com.guibilar.financeinsights.core.logic.Money
 import com.guibilar.financeinsights.core.today.AlertsApi
+import com.guibilar.financeinsights.data.AppIcon
 import com.guibilar.financeinsights.data.AppPreferences
 import com.guibilar.financeinsights.data.AuthState
 import com.guibilar.financeinsights.data.FinancePreferences
@@ -95,18 +92,7 @@ class FinanceApp : Application(), FinanceHost {
                 AlertNotifications.forget(this@FinanceApp)
             }
         }
-        // Long-pressing the app's icon offers "Add transaction". Set once: the app also starts in the background (for
-        // budget checks), where setting shortcuts on every start runs into Android's rate limit.
-        if (ShortcutManagerCompat.getDynamicShortcuts(this).none { it.id == "add_transaction" }) ShortcutManagerCompat.setDynamicShortcuts(
-            this,
-            listOf(
-                ShortcutInfoCompat.Builder(this, "add_transaction")
-                    .setShortLabel("Add transaction")
-                    .setIcon(IconCompat.createWithResource(this, R.drawable.ic_shortcut_add))
-                    .setIntent(Intent(this, MainActivity::class.java).setAction(QuickAction.AddTransaction.intentAction))
-                    .build(),
-            ),
-        )
+        AppIcon.keep(this)
     }
 
     // What the finance module asks of the app, for the widget and the notifications.

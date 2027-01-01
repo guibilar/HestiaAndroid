@@ -223,6 +223,8 @@ The finance pages:
   checks the server's ntfy push.
 - **Settings:**
   - colours from the wallpaper;
+  - the colour of the app icon: terracotta, sage, honey or dark. Each one is an `activity-alias` of `MainActivity` in the
+    manifest, and `AppIcon` enables one of them. `MainActivity` itself has no launcher entry;
   - a lock on opening (fingerprint, face or the phone's PIN, again after a minute away);
   - hiding amounts on the widget.
 
