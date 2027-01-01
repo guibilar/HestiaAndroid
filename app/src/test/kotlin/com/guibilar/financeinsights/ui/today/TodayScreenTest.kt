@@ -82,8 +82,6 @@ class TodayScreenTest {
         assertShows("On this day", "1 YEAR AGO · OCT 3, 2025")
         // Hearth: a greeting by the hour the cards were made (15:00 UTC; the tests run in UTC).
         assertShows("Good afternoon, Alex")
-        // Every module is active since T21: no "Coming soon" section.
-        compose.onAllNodesWithText("Coming soon").assertCountEquals(0)
         // The same figures as the Money home on the recorded data.
         assertShows(
             "$186.89", "$42.69 over a usual month by now",

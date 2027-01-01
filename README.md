@@ -33,10 +33,10 @@ The bar at the bottom has five items: **Today**, **Timeline**, **Capture** (the 
 - **Money** (its home) has the four tiles, the Money items of "Needs attention" (the same as on Today), and a row for each finance page: Dashboard, Net worth and Review; Transactions,
   Budgets and Subscriptions; and Accounts, Categories, Tags and Rules. Back from a finance page returns to the Money
   home, and then to where you opened it from.
-- **Capture** has nine buttons. "Note" opens the Inbox (T18) for a quick note. "Task" opens the quick add of Tasks; "Item" opens a new item of Home; "Person" opens a
+- **Capture** has eight buttons. "Note" opens the Inbox (T18) for a quick note. "Task" opens the quick add of Tasks; "Item" opens a new item of Home; "Person" opens a
   new person; "Journal" opens today's journal entry; "Expense" opens
   the "Add transaction" form;
-  "Scan" opens the document scanner and "Photo" the photo picker, for a new document; Voice is coming soon.
+  "Scan" opens the document scanner and "Photo" the photo picker, for a new document.
 - **Timeline** (T16, `GET /api/timeline`) shows what happened in all modules, day by day, newest first: transactions
   and the month review (Money), documents added, tasks done, items added, contacts and loans, and journal entries. The
   chips filter by module; "Show earlier" adds the 14 days before; a module that could not load is named at the top. A
@@ -369,14 +369,14 @@ How they connect:
 - `:feature:finance` does not depend on `:app`. The app calls `financeGraph(...)` in its navigation host. The bar shows
   the finance pages under Modules (`isFinancePage()`). `rememberFinanceRequests(...)` sends shared statements and quick
   actions (shortcut, widget, notifications, Capture) to the finance pages, over the Money home (`openFinancePage(...)`).
-  The Money home shows its tiles and its "Needs attention" items with `MoneyGlance(...)`. The items are the server's Money
+  The Money home shows its tiles and its "Needs attention" items with `MoneyGlance(...)`. The tiles are the Money tiles
+  of `GET /api/today` (`TodayTile` in `:core:ui`), the same as on Today, so the app has no copy of their rules. The items are the server's Money
   alerts (`AlertsApi`); their links go through the same `todayDestination(...)` as Today, and `MoneyLink.route` gives
   each finance page's route.
 - **Today** (`:app`, `ui/today`) reads only the Today API. The server owns the card rules, so Today and the web show
   the same cards. A card's link is a web route (for example `/money/budgets`); `todayDestination(...)` in
   `TodayLinks.kt` (in `:core:today`) is the one place that turns it into a page of the app. A link that the app does not know opens the
-  Money home. A module with cards gets its own section on Today, with no app change; a registry module with no cards
-  stays under "Coming soon". After any successful write through the signed-in client (the `DataWrites` interceptor in `:core:network`,
+  Money home. A module with cards gets its own section on Today, with no app change. After any successful write through the signed-in client (the `DataWrites` interceptor in `:core:network`,
   T58: every call that is not a GET, except sign-in and finance's read-only POST queries), the next Today load asks
   the server for new cards (`refresh=true`), and not its 30-second cache. `todayDestination(...)` gives a
   `TodayDestination`: a Money page, one transaction (`/money/transactions?id=<id>`), the Documents list

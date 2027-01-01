@@ -2,40 +2,7 @@ package com.guibilar.financeinsights.core.model
 
 import kotlinx.serialization.Serializable
 
-/** Payments that come again and again (subscriptions, bills, rent), found in the spending. */
-@Serializable
-data class RecurringReport(
-    /** The active and late ones by monthly cost, then the stopped ones, latest first. */
-    val payments: List<RecurringPayment> = emptyList(),
-    /** Of the active and late ones. */
-    val monthlyTotal: Double = 0.0,
-    val yearlyTotal: Double = 0.0,
-) {
-    val coming get() = payments.filter { it.status != RecurringStatus.Stopped }
-    val stopped get() = payments.filter { it.status == RecurringStatus.Stopped }
-}
-
-@Serializable
-data class RecurringPayment(
-    /** The merchant: its rule's keyword, or the start of its description. */
-    val name: String,
-    val cadence: RecurringCadence,
-    val status: RecurringStatus,
-    /** The latest charge for a fixed price, the average of the last three when it varies. */
-    val amount: Double,
-    val variableAmount: Boolean = false,
-    val firstDate: String,
-    val lastDate: String,
-    val lastAmount: Double,
-    val nextDate: String,
-    val count: Int,
-    val monthlyCost: Double,
-    val yearlyCost: Double,
-    val category: CategoryReference? = null,
-    /** A fixed price that changed with the latest charge. */
-    val priceChange: PriceChange? = null,
-)
-
+/** A fixed price that changed with the latest charge of a recurring payment. */
 @Serializable
 data class PriceChange(val from: Double, val to: Double, val since: String)
 

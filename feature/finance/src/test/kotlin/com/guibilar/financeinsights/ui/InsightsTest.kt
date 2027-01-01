@@ -1,6 +1,7 @@
 package com.guibilar.financeinsights.ui
 
 import com.guibilar.financeinsights.FakeAlertsApi
+import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.core.logic.ReviewPeriod
 import com.guibilar.financeinsights.core.model.CategoryRuleInput
@@ -39,6 +40,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class InsightsTest {
     private val alerts = FakeAlertsApi()
+    private val todayCards = FakeTodayApi()
     private val dispatcher = StandardTestDispatcher()
     private val api = FakeFinanceApi()
     private val today = LocalDate.of(2026, 10, 4)
@@ -128,7 +130,7 @@ class InsightsTest {
 
     @Test
     fun `the dashboard has where the month is heading`() = runTest(dispatcher) {
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
 
         val forecast = (model.state.value.forecast as LoadState.Loaded).value

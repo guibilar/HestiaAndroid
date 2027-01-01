@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.guibilar.financeinsights.core.api.FinanceApi
 import com.guibilar.financeinsights.core.model.Account
 import com.guibilar.financeinsights.core.model.Budget
-import com.guibilar.financeinsights.core.model.NetWorthReport
 import com.guibilar.financeinsights.core.model.BudgetFilter
 import com.guibilar.financeinsights.core.model.CashFlowReport
 import com.guibilar.financeinsights.core.model.CategorizedReport
@@ -19,6 +18,9 @@ import com.guibilar.financeinsights.core.logic.DataChanges
 import com.guibilar.financeinsights.core.today.AlertDto
 import com.guibilar.financeinsights.core.today.AlertFreshness
 import com.guibilar.financeinsights.core.today.AlertsApi
+import com.guibilar.financeinsights.core.today.TodayApi
+import com.guibilar.financeinsights.core.today.TodayCard
+import com.guibilar.financeinsights.core.today.TodayCardType
 import com.guibilar.financeinsights.core.today.TodayModuleStatus
 import com.guibilar.financeinsights.ui.common.LoadState
 import com.guibilar.financeinsights.ui.common.load
@@ -39,7 +41,8 @@ data class DashboardState(
     val budgets: LoadState<Page<Budget>> = LoadState.Loading,
     val recent: LoadState<Page<Transaction>> = LoadState.Loading,
     val forecast: LoadState<SpendingForecast> = LoadState.Loading,
-    val netWorth: LoadState<NetWorthReport> = LoadState.Loading,
+    /** The Money tiles of `GET /api/today`: the same as on Today. */
+    val tiles: LoadState<List<TodayCard>> = LoadState.Loading,
     /** For the investments; empty while unknown (or when that failed). */
     val accounts: List<Account> = emptyList(),
     /** What needs attention in Money, from the Alerts module (`GET /api/alerts`). */
@@ -57,11 +60,12 @@ data class MoneyAlerts(val items: List<AlertDto>, val partial: Boolean = false)
 
 /**
  * The dashboard's reports, each loading (and failing) on its own, as on the web, and what needs attention from
- * [alerts]. The Money home uses it too, for its tiles and the count on its Dashboard row.
+ * [alerts]. The headline tiles come from [todayCards]: the server owns their rules. The Money home uses it too, for its tiles and the count on its Dashboard row.
  */
 class DashboardViewModel(
     private val api: FinanceApi,
     private val alerts: AlertsApi,
+    private val todayCards: TodayApi,
     private val today: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardState(today()))
@@ -100,13 +104,13 @@ class DashboardViewModel(
     fun retryCashFlow() = retry({ copy(cashFlow = it) }) { load("Could not load income and spending.") { api.cashFlow() } }
     fun retryBudgets() = retry({ copy(budgets = it) }) { loadBudgets() }
     fun retryRecent() = retry({ copy(recent = it) }) { loadRecent() }
-    fun retryNetWorth() = retry({ copy(netWorth = it) }) { load("Could not load net worth.") { api.netWorth() } }
+    fun retryTiles() = retry({ copy(tiles = it) }) { loadTiles(refresh = true) }
 
     /**
      * Loads the reports, each showing as soon as it arrives (it used to wait for the slowest). [quiet] (coming
      * back to the screen) keeps a report that was showing when its reload fails, offline say, instead of turning it
      * into an error card. With [freshAlerts] (pulled to refresh, or the data changed in the app since the last fresh
-     * check), the server checks its alert rules first; else it answers with the alerts of its last check.
+     * check), the server checks its alert rules first and makes new tiles; else it answers with what it has.
      */
     private fun load(quiet: Boolean = false, freshAlerts: Boolean = AlertFreshness.stale) {
         fun <T> next(old: LoadState<T>, new: LoadState<T>) = if (quiet && new is LoadState.Failed && old is LoadState.Loaded) old else new
@@ -121,7 +125,7 @@ class DashboardViewModel(
                 launch { loadBudgets().let { r -> _state.update { it.copy(budgets = next(it.budgets, r)) } } },
                 launch { loadRecent().let { r -> _state.update { it.copy(recent = next(it.recent, r)) } } },
                 launch { loadForecast().let { r -> _state.update { it.copy(forecast = next(it.forecast, r)) } } },
-                launch { load("Could not load net worth.") { api.netWorth() }.let { r -> _state.update { it.copy(netWorth = next(it.netWorth, r)) } } },
+                launch { loadTiles(freshAlerts).let { r -> _state.update { it.copy(tiles = next(it.tiles, r)) } } },
                 launch { apiCall { api.accounts() }.getOrNull()?.let { r -> _state.update { it.copy(accounts = r) } } },
                 launch { loadAlerts(freshAlerts).let { r -> _state.update { it.copy(alerts = next(it.alerts, r)) } } },
             )
@@ -150,6 +154,14 @@ class DashboardViewModel(
         }
     }
 
+    /** The Money tiles. With [refresh], the server makes them again. An answer without them (Money failed) is a failure. */
+    private suspend fun loadTiles(refresh: Boolean): LoadState<List<TodayCard>> {
+        val answer = load(TILES_FAILED) { todayCards.today(refresh = if (refresh) true else null) }
+        val cards = answer.valueOrNull?.cards ?: return (answer as? LoadState.Failed) ?: LoadState.Failed(TILES_FAILED)
+        val tiles = cards.filter { it.module == MONEY && it.type == TodayCardType.Tile }
+        return if (tiles.isEmpty()) LoadState.Failed(TILES_FAILED) else LoadState.Loaded(tiles)
+    }
+
     private suspend fun loadBudgets() =
         load("Could not load budgets.") { api.budgets(BudgetFilter(status = Status.Active, page = 1, pageSize = 1000)) }
 
@@ -174,6 +186,7 @@ class DashboardViewModel(
 
         /** The module name of the Money alerts on the server. */
         const val MONEY = "Money"
+        const val TILES_FAILED = "Could not load the Money figures."
         const val ALERTS_FAILED = "Could not check what needs attention."
     }
 }

@@ -29,7 +29,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -45,7 +44,7 @@ import com.guibilar.financeinsights.ui.common.FitText
 import com.guibilar.financeinsights.ui.common.ReadableColumn
 
 /**
- * All the modules, as cards: the built ones open their home, the others say "Coming soon". Below them, the app's own
+ * All the modules, as cards: each opens its home. Below them, the app's own
  * pages (settings and the account), which were under More before.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,13 +120,15 @@ fun ModulesScreen(
 }
 
 /**
- * A module's card. A module that is not built yet is outlined, cannot be opened, and says "Coming soon". [badge] is a
- * short note in the error colours, for example "3 overdue".
+ * A module's card. [badge] is a short note in the error colours, for example "3 overdue".
  */
 @Composable
 private fun ModuleCard(module: HestiaModule, badge: String?, onClick: () -> Unit) {
-    val active = module.status == ModuleStatus.Active && module.route != null
-    val content: @Composable () -> Unit = {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
         Column(
             Modifier.fillMaxWidth().heightIn(min = 132.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -136,17 +137,10 @@ private fun ModuleCard(module: HestiaModule, badge: String?, onClick: () -> Unit
                 Box(
                     Modifier
                         .size(40.dp)
-                        .background(
-                            if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(12.dp),
-                        ),
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        module.icon,
-                        null,
-                        tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Icon(module.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Spacer(Modifier.weight(1f))
                 if (badge != null) {
@@ -162,18 +156,6 @@ private fun ModuleCard(module: HestiaModule, badge: String?, onClick: () -> Unit
             }
             Text(module.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(module.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!active) {
-                Text("Coming soon", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
-    }
-    if (active) {
-        Card(
-            onClick = onClick,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        ) { content() }
-    } else {
-        OutlinedCard(Modifier.semantics(mergeDescendants = true) {}) { content() }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.guibilar.financeinsights.AlertSamples
 import com.guibilar.financeinsights.FakeAlertsApi
+import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
@@ -54,6 +55,7 @@ import java.time.LocalDate
 @Config(qualifiers = "w400dp-h1500dp-xxhdpi")
 class InsightsScreensTest {
     private val alerts = FakeAlertsApi()
+    private val todayCards = FakeTodayApi()
     @get:Rule val compose = createComposeRule()
     private val api = FakeFinanceApi()
     private val today = LocalDate.of(2026, 10, 4)
@@ -131,7 +133,7 @@ class InsightsScreensTest {
     @Test
     fun dashboardForecast() {
         val pages = mutableListOf<Any>()
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         show { DashboardScreen(model, AccountInfo("dev", "s"), {}, PaddingValues(), {}, openPage = { pages += it }) }
 
         compose.onNodeWithText("Where the month is heading").assertExists()
@@ -147,7 +149,7 @@ class InsightsScreensTest {
     @Test
     fun dashboardHeadlinesAttentionAndInvestments() {
         var imports = 0
-        var netWorth = 0
+        val opened = mutableListOf<Any>()
         api.extraAccounts += Account(
             id = "ws", name = "Wealthsimple TFSA", type = AccountType.Investment, format = StatementFormat.Wealthsimple,
             transactionCount = 3, plan = RegisteredPlan.Tfsa, contributionRoom = 7000.0, contributionRoomYear = 2026,
@@ -155,18 +157,18 @@ class InsightsScreensTest {
             balance = AccountBalance("b1", "2026-06-30T00:00:00Z", 4380.73),
         )
         alerts.answer = AlertSamples.many
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         show {
             DashboardScreen(
                 model, AccountInfo("dev", "s"), {}, PaddingValues(), {},
                 openImport = { imports++ },
-                openNetWorth = { netWorth++ },
+                openPage = { opened += it },
             )
         }
 
         compose.onNodeWithText("Left over this month").assertExists()
         compose.onNodeWithText("Net worth").performClick()
-        assertEquals(1, netWorth)
+        assertEquals(listOf<Any>(NetWorthRoute), opened)
         compose.onNodeWithText("Needs attention").performScrollTo()
         shoot("dashboard-attention")
         compose.onNodeWithText("No statements imported in 9 days").performScrollTo().performClick()

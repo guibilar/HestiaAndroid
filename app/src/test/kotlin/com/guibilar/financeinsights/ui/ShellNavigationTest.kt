@@ -215,7 +215,6 @@ class ShellNavigationTest {
         show()
         openAddSheet()
         listOf("Task", "Item", "Photo", "Scan").forEach { add(it).assertIsEnabled() }
-        add("Voice").assertIsNotEnabled()
         add("Expense").performClick()
         compose.waitForIdle()
         assertShows("the add form", "Add a transaction")
@@ -225,7 +224,7 @@ class ShellNavigationTest {
     fun `a read-only user gets the + sheet disabled, and says why`() {
         show(canWrite = false)
         openAddSheet()
-        listOf("Task", "Item", "Photo", "Scan", "Voice", "Expense").forEach { add(it).assertIsNotEnabled() }
+        listOf("Task", "Item", "Photo", "Scan", "Expense").forEach { add(it).assertIsNotEnabled() }
         assertShows("the sheet", "This account can only read. It cannot add anything.")
     }
 

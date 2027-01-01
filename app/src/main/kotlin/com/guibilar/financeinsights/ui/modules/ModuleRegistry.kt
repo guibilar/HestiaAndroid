@@ -19,21 +19,15 @@ import com.guibilar.financeinsights.people.PeopleRoute
 import com.guibilar.financeinsights.tasks.TasksRoute
 import com.guibilar.financeinsights.ui.MoneyHomeRoute
 
-/** Whether a module can be opened yet. */
-enum class ModuleStatus { Active, ComingSoon }
-
 /**
- * A module of the app: its name and icon on the Modules page, the route of its home ([route], none until it is
- * built), and what it will show on Today ([todayPreview]).
+ * A module of the app: its name and icon on the Modules page, and the route of its home ([route]).
  */
 data class HestiaModule(
     val id: String,
     val name: String,
     val description: String,
     val icon: ImageVector,
-    val route: Any?,
-    val status: ModuleStatus,
-    val todayPreview: String,
+    val route: Any,
 )
 
 /** The modules, in the order the Modules page shows them. The web app lists the same modules (`module-registry.ts`). */
@@ -44,8 +38,6 @@ val MODULES = listOf(
         description = "Spending, budgets and net worth",
         icon = Icons.Outlined.AccountBalanceWallet,
         route = MoneyHomeRoute,
-        status = ModuleStatus.Active,
-        todayPreview = "This month's figures, and what needs attention",
     ),
     HestiaModule(
         id = "documents",
@@ -53,8 +45,6 @@ val MODULES = listOf(
         description = "Papers, receipts and their expiry dates",
         icon = Icons.Outlined.Description,
         route = DocumentsRoute,
-        status = ModuleStatus.Active,
-        todayPreview = "Documents that expire soon",
     ),
     HestiaModule(
         id = "home",
@@ -62,8 +52,6 @@ val MODULES = listOf(
         description = "What you own, and the jobs that keep it working",
         icon = Icons.Outlined.Home,
         route = HomeRoute,
-        status = ModuleStatus.Active,
-        todayPreview = "Home jobs that are due",
     ),
     HestiaModule(
         id = "people",
@@ -71,8 +59,6 @@ val MODULES = listOf(
         description = "Birthdays, gifts and lent items",
         icon = Icons.Outlined.Group,
         route = PeopleRoute,
-        status = ModuleStatus.Active,
-        todayPreview = "Birthdays, and people to get in touch with",
     ),
     HestiaModule(
         id = "inbox",
@@ -80,8 +66,6 @@ val MODULES = listOf(
         description = "Quick notes, to sort later",
         icon = Icons.Outlined.Inbox,
         route = InboxRoute,
-        status = ModuleStatus.Active,
-        todayPreview = "Notes to sort",
     ),
     HestiaModule(
         id = "calendar",
@@ -89,8 +73,6 @@ val MODULES = listOf(
         description = "Events, birthdays and every date at home",
         icon = Icons.Outlined.CalendarMonth,
         route = CalendarRoute(),
-        status = ModuleStatus.Active,
-        todayPreview = "Your day and the week ahead",
     ),
     HestiaModule(
         id = "journal",
@@ -98,8 +80,6 @@ val MODULES = listOf(
         description = "A few lines a day, and \"On this day\"",
         icon = Icons.Outlined.Book,
         route = JournalRoute(),
-        status = ModuleStatus.Active,
-        todayPreview = "On this day, and today's entry",
     ),
     HestiaModule(
         id = "tasks",
@@ -107,7 +87,5 @@ val MODULES = listOf(
         description = "To-dos and regular maintenance",
         icon = Icons.Outlined.CheckBox,
         route = TasksRoute(),
-        status = ModuleStatus.Active,
-        todayPreview = "Tasks that are due today",
     ),
 )

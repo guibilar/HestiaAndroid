@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.guibilar.financeinsights.AlertSamples
 import com.guibilar.financeinsights.FakeAlertsApi
+import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.core.model.BreakdownInterval
 import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
@@ -34,6 +35,7 @@ import java.time.LocalDate
 @Config(qualifiers = "w400dp-h2600dp-xxhdpi")
 class ScreenshotTest {
     private val alerts = FakeAlertsApi()
+    private val todayCards = FakeTodayApi()
     @get:Rule val compose = createComposeRule()
 
     private val api = FakeFinanceApi()
@@ -54,7 +56,7 @@ class ScreenshotTest {
     fun dashboardDark() = dashboard(dark = true)
 
     private fun dashboard(dark: Boolean) {
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         show(dark) { DashboardScreen(model, account, {}, PaddingValues(), {}) }
         shoot(if (dark) "dashboard-dark" else "dashboard")
         compose.onNodeWithText("Table").performClick()
@@ -65,7 +67,7 @@ class ScreenshotTest {
     @Test
     fun dashboardWithAFailedReport() {
         api.failing += "yearReport"
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         show { DashboardScreen(model, account, {}, PaddingValues(), {}) }
         shoot("dashboard-failed")
     }
@@ -85,7 +87,7 @@ class ScreenshotTest {
     /** The dashboard with the Money alerts that [setUp] gives (the server's "Needs attention" items). */
     private fun dashboardWithAlerts(name: String, setUp: FakeAlertsApi.() -> Unit) {
         alerts.setUp()
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         show { DashboardScreen(model, account, {}, PaddingValues(), {}) }
         shoot(name)
     }

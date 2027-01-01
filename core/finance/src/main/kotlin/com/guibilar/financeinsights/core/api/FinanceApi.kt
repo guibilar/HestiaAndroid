@@ -48,7 +48,6 @@ import com.guibilar.financeinsights.core.model.TransactionInput
 import com.guibilar.financeinsights.core.model.TransactionLink
 import com.guibilar.financeinsights.core.model.TransactionUpdate
 import com.guibilar.financeinsights.core.model.BulkUpdateResult
-import com.guibilar.financeinsights.core.model.RecurringReport
 import com.guibilar.financeinsights.core.model.ReviewReport
 import com.guibilar.financeinsights.core.model.SpendingForecast
 import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
@@ -88,10 +87,6 @@ interface FinanceApi {
     /** A page of the merchants the list's criteria spent at, largest first; page 1 is the breakdown's top ones. */
     @POST("Reports/merchants")
     suspend fun merchants(@Body input: MerchantsInput): Page<MerchantTotal>
-
-    /** Subscriptions, bills and rent: payments that come again and again. */
-    @GET("Reports/recurring")
-    suspend fun recurring(): RecurringReport
 
     /**
      * The recurring payments with what the user decided about each (the Subscriptions module of Hestia.Api). A

@@ -58,7 +58,7 @@ import com.guibilar.financeinsights.ui.common.ReadableColumn
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
 
 /**
- * The Money module's home: the four headline tiles and what needs attention (the server's Money alerts, as on Today),
+ * The Money module's home: the headline tiles and what needs attention (the server's Money alerts, as on Today),
  * then a row for each finance page, in the web's groups (Overview, Spending, Setup). [open] takes the route of the page to open; [openImport] opens the transactions with the import.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,7 +88,7 @@ fun MoneyHomeScreen(
             // On a tablet, a centred column rather than rows stretched across the screen.
             ReadableColumn {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    MoneyGlance(state, open = open, openImport = openAccountImport, retry = model::retryAlerts, modifier = Modifier.padding(16.dp))
+                    MoneyGlance(state, open = open, openImport = openAccountImport, retry = model::retryAlerts, retryTiles = model::retryTiles, modifier = Modifier.padding(16.dp))
                     Group("Overview")
                     Entry(Icons.Outlined.Dashboard, "Dashboard", "The month at a glance, with charts") { open(DashboardRoute) }
                     Entry(Icons.AutoMirrored.Outlined.ShowChart, "Net worth", "What the accounts hold, less what the cards owe") { open(NetWorthRoute) }

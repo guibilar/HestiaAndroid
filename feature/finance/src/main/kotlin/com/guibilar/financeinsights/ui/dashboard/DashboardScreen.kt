@@ -86,13 +86,12 @@ fun DashboardScreen(
     openRules: () -> Unit = {},
     openReview: () -> Unit = {},
     openSubscriptions: () -> Unit = {},
-    openNetWorth: () -> Unit = {},
     openAccounts: () -> Unit = {},
     /** The transactions, with the import open. */
     openImport: () -> Unit = {},
     /** The import with an account picked, for a "Needs attention" item that names one (T63). */
     openAccountImport: (account: String?) -> Unit = { openImport() },
-    /** A finance page by its route: where a "Needs attention" item leads (the one link map, `todayDestination`). */
+    /** A finance page by its route: where a tile or a "Needs attention" item leads (the one link map, `todayDestination`). */
     openPage: (Any) -> Unit = {},
     /** Privacy mode, and its quick switch (none without the app's settings, as in previews). */
     amountsHidden: Boolean = false,
@@ -137,7 +136,7 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        item(span = StaggeredGridItemSpan.FullLine) { HeadlineTiles(state, openNetWorth, openBudgets) }
+                        item(span = StaggeredGridItemSpan.FullLine) { HeadlineTiles(state.tiles, model::retryTiles, openPage) }
                         // The server's Money alerts, the same items as on Today and the Money home.
                         if (state.alerts.showsCard) {
                             item(span = StaggeredGridItemSpan.FullLine) {
@@ -242,10 +241,6 @@ internal fun <T> Loaded(state: LoadState<T>, retry: () -> Unit, lines: Int = 4, 
         is LoadState.Loaded -> content(state.value)
     }
 }
-
-internal fun placeholder(state: LoadState<*>) = if (state is LoadState.Failed) "—" else "…"
-
-internal fun failedHint(state: LoadState<*>, failed: String) = if (state is LoadState.Failed) failed else null
 
 @Composable
 internal fun AmountRow(color: Color, label: String, amount: String, onClick: (() -> Unit)? = null, trailing: String? = null) {

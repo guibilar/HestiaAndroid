@@ -3,6 +3,7 @@ package com.guibilar.financeinsights.ui.shell
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +15,6 @@ import androidx.compose.material.icons.outlined.Chair
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -90,12 +90,13 @@ fun CaptureContent(actions: CaptureActions, canWrite: Boolean = true) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CaptureButton(Icons.Outlined.PhotoCamera, "Photo", enabled = canWrite, Modifier.weight(1f), actions.onPhoto)
             CaptureButton(Icons.Outlined.DocumentScanner, "Scan", enabled = canWrite, Modifier.weight(1f), actions.onScan)
-            CaptureButton(Icons.Outlined.Mic, "Voice", enabled = false, Modifier.weight(1f)) {}
+            CaptureButton(Icons.Outlined.PersonAdd, "Person", enabled = canWrite, Modifier.weight(1f), actions.onPerson)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CaptureButton(Icons.Outlined.PersonAdd, "Person", enabled = canWrite, Modifier.weight(1f), actions.onPerson)
             CaptureButton(Icons.Outlined.Book, "Journal", enabled = canWrite, Modifier.weight(1f), actions.onJournal)
             CaptureButton(Icons.Outlined.EditNote, "Note", enabled = canWrite, Modifier.weight(1f), actions.onNote)
+            // A short last row keeps the button width.
+            Spacer(Modifier.weight(1f))
         }
         if (!canWrite) {
             Text(

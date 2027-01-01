@@ -21,21 +21,6 @@ class DashboardStatsTest {
     }
 
     @Test
-    fun `compares this month with last month up to the same day`() {
-        assertEquals("Aug 1–5", previousMonthToDateLabel(LocalDate.of(2026, 9, 5)))
-        assertEquals("Feb 1–28", previousMonthToDateLabel(LocalDate.of(2026, 3, 30)))
-        assertEquals("Aug 1", previousMonthToDateLabel(LocalDate.of(2026, 9, 1)))
-        val hint = spentHint(report("Sep 2026" to mapOf("Dining" to 120.0), previous = 100.0), LocalDate.of(2026, 9, 5))!!
-        assertEquals(SpentHint("20% more than Aug 1–5", up = true, worse = true), hint)
-        assertNull(spentHint(report("Sep 2026" to mapOf("Dining" to 120.0)), LocalDate.of(2026, 9, 5)))
-        // Within 1% is about the same, as in the Insights, not "0% more".
-        assertEquals(
-            SpentHint("about the same as Aug 1–5", up = false, worse = false),
-            spentHint(report("Sep 2026" to mapOf("Dining" to 100.4), previous = 100.0), LocalDate.of(2026, 9, 5)),
-        )
-    }
-
-    @Test
     fun `averages the finished months, or every month while none is finished`() {
         val labels = listOf("Jul 2026", "Aug 2026", "Sep 2026")
         assertEquals(listOf(0, 1), finishedMonths(labels, LocalDate.of(2026, 9, 15)))

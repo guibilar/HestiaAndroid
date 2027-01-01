@@ -3,7 +3,6 @@ package com.guibilar.financeinsights
 import com.guibilar.financeinsights.core.api.ApiJson
 import com.guibilar.financeinsights.core.api.FinanceApi
 import com.guibilar.financeinsights.core.model.BulkUpdateResult
-import com.guibilar.financeinsights.core.model.RecurringReport
 import com.guibilar.financeinsights.core.model.Subscription
 import com.guibilar.financeinsights.core.model.SubscriptionDecision
 import com.guibilar.financeinsights.core.model.SubscriptionInput
@@ -150,7 +149,6 @@ class FakeFinanceApi : FinanceApi {
         return Page(items, filter.page, half, totalCount = all.items.size, totalPages = 2, hasNextPage = filter.page == 1)
     }
 
-    override suspend fun recurring(): RecurringReport = check("recurring").let { fixture("recurring") }
 
     /** The subscriptions that [subscriptions] answers: the fixture, then what the writes changed. */
     var subscriptionList: SubscriptionList? = null

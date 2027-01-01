@@ -1,11 +1,8 @@
 package com.guibilar.financeinsights.core.logic
 
-import com.guibilar.financeinsights.core.model.Budget
 import com.guibilar.financeinsights.core.model.CategorizedReport
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 
 private val MONTH_NAMES = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -26,27 +23,6 @@ fun spentThisMonth(currentMonth: CategorizedReport): Double = currentMonth.month
  */
 fun percentChange(current: Double, previous: Double?): Double? =
     if (previous == null || previous <= 0.0) null else (current - previous) / previous * 100
-
-/**
- * The part of last month the API compares this month with: day 1 up to today's day of the month, or the whole
- * month when it is shorter. "Aug 1–5" on September 5th, "Feb 1–28" on March 30th.
- */
-fun previousMonthToDateLabel(today: LocalDate): String {
-    val previous = YearMonth.from(today).minusMonths(1)
-    val lastDay = minOf(today.dayOfMonth, previous.lengthOfMonth())
-    val month = previous.month.getDisplayName(TextStyle.SHORT, Locale.US)
-    return if (lastDay == 1) "$month 1" else "$month 1–$lastDay"
-}
-
-/** The "Spent this month" comparison: "12% more than Aug 1–5". Null when there is nothing to compare with. */
-data class SpentHint(val text: String, val up: Boolean, val worse: Boolean)
-
-/** In the words of [Change]: within 1% reads "about the same as Aug 1–5", not "0% more". */
-fun spentHint(currentMonth: CategorizedReport, today: LocalDate): SpentHint? {
-    val previous = currentMonth.previousMonthToDateTotal ?: return null
-    val change = Change.of(spentThisMonth(currentMonth), previous) ?: return null
-    return SpentHint(change.than(previousMonthToDateLabel(today)), up = change.up, worse = change.up)
-}
 
 /**
  * Positions of the months that are over, to average: the running month would pull the average down (and
@@ -119,5 +95,3 @@ fun monthlyAverage(year: CategorizedReport, today: LocalDate, categories: Set<St
     }
     return total / months.size
 }
-
-fun budgetsOverLimit(budgets: List<Budget>): Int = budgets.count { it.percentageUsed >= 100 }
