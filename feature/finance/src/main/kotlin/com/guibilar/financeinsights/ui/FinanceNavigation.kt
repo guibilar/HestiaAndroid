@@ -29,6 +29,7 @@ import com.guibilar.financeinsights.core.logic.ReviewPeriod
 import com.guibilar.financeinsights.core.model.BreakdownInterval
 import com.guibilar.financeinsights.core.model.TransactionCriteria
 import com.guibilar.financeinsights.core.today.AlertsApi
+import com.guibilar.financeinsights.core.today.TodayApi
 import com.guibilar.financeinsights.core.today.MoneyLink
 import com.guibilar.financeinsights.ui.budgets.BudgetsScreen
 import com.guibilar.financeinsights.ui.budgets.BudgetsViewModel
@@ -277,6 +278,8 @@ fun NavGraphBuilder.financeGraph(
     api: FinanceApi,
     /** The "Needs attention" items of the Money home and the dashboard. */
     alerts: AlertsApi,
+    /** The headline tiles of the Money home and the dashboard. */
+    today: TodayApi,
     account: AccountInfo,
     onSignOut: suspend () -> Unit,
     contentPadding: PaddingValues,
@@ -298,7 +301,7 @@ fun NavGraphBuilder.financeGraph(
     val openImport: () -> Unit = { openAccountImport(null) }
     composable<MoneyHomeRoute> {
         MoneyHomeScreen(
-            model = viewModel { DashboardViewModel(api, alerts) },
+            model = viewModel { DashboardViewModel(api, alerts, today) },
             contentPadding = padding,
             onBack = back,
             open = { route -> nav.navigate(route) },
@@ -307,7 +310,7 @@ fun NavGraphBuilder.financeGraph(
         )
     }
     composable<DashboardRoute> {
-        val model = viewModel { DashboardViewModel(api, alerts) }
+        val model = viewModel { DashboardViewModel(api, alerts, today) }
         val hidden = amountsHidden?.collectAsState()?.value ?: false
         DashboardScreen(
             amountsHidden = hidden,
@@ -325,7 +328,6 @@ fun NavGraphBuilder.financeGraph(
             openRules = { nav.navigate(RulesRoute) },
             openReview = { nav.navigate(ReviewRoute()) },
             openSubscriptions = { nav.navigate(SubscriptionsRoute) },
-            openNetWorth = { nav.navigate(NetWorthRoute) },
             openAccounts = { nav.navigate(AccountsRoute) },
             openImport = openImport,
             openAccountImport = { openAccountImport(it) },

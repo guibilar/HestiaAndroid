@@ -3,36 +3,12 @@ package com.guibilar.financeinsights.core.logic
 import com.guibilar.financeinsights.core.model.Account
 import com.guibilar.financeinsights.core.model.AccountBalance
 import com.guibilar.financeinsights.core.model.AccountType
-import com.guibilar.financeinsights.core.model.CashFlowMonth
-import com.guibilar.financeinsights.core.model.CashFlowReport
 import com.guibilar.financeinsights.core.model.RegisteredPlan
 import com.guibilar.financeinsights.core.model.StatementFormat
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class DashboardFiguresTest {
-    private val today = LocalDate.of(2026, 9, 5)
-
-    @Test
-    fun `this month against a usual one at the same point`() {
-        // September 5th: a usual $3,000 month has cost 5/30 of it, $500, by now.
-        assertEquals(SpentHint("$100.00 under a usual month by now", up = false, worse = false), usualHint(400.0, 3000.0, today))
-        assertEquals(SpentHint("$250.00 over a usual month by now", up = true, worse = true), usualHint(750.0, 3000.0, today))
-        assertEquals(SpentHint("about the same as a usual month by now", up = false, worse = false), usualHint(500.0, 3000.0, today))
-        assertNull(usualHint(400.0, 0.0, today))
-    }
-
-    @Test
-    fun `left over is this month's, or nothing before anything is recorded`() {
-        val september = CashFlowMonth("Sep 2026", income = 4000.0, spending = 2600.0, net = 1400.0, savingsChange = 0.0)
-        val report = CashFlowReport(months = listOf(CashFlowMonth("Aug 2026", 1.0, 1.0, 0.0, 0.0), september))
-
-        assertEquals(september, leftOverThisMonth(report, today))
-        assertNull(leftOverThisMonth(CashFlowReport(months = listOf(CashFlowMonth("Aug 2026", 1.0, 1.0, 0.0, 0.0))), today))
-    }
-
     @Test
     fun `investments, by balance, with this year's room`() {
         val tfsa = Account(

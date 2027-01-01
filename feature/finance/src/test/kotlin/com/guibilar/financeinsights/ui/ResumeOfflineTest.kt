@@ -1,6 +1,7 @@
 package com.guibilar.financeinsights.ui
 
 import com.guibilar.financeinsights.FakeAlertsApi
+import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.ui.budgets.BudgetsViewModel
 import com.guibilar.financeinsights.ui.common.LoadState
@@ -23,6 +24,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResumeOfflineTest {
     private val alerts = FakeAlertsApi()
+    private val todayCards = FakeTodayApi()
     private val dispatcher = StandardTestDispatcher()
     private val api = FakeFinanceApi()
 
@@ -34,7 +36,7 @@ class ResumeOfflineTest {
 
     @Test
     fun `the dashboard keeps its figures when the reload on return fails`() = runTest(dispatcher) {
-        val model = DashboardViewModel(api, alerts) { LocalDate.of(2026, 10, 3) }
+        val model = DashboardViewModel(api, alerts, todayCards) { LocalDate.of(2026, 10, 3) }
         advanceUntilIdle()
         model.resumed()
 

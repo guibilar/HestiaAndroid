@@ -2,36 +2,10 @@ package com.guibilar.financeinsights.core.logic
 
 import com.guibilar.financeinsights.core.model.Account
 import com.guibilar.financeinsights.core.model.AccountType
-import com.guibilar.financeinsights.core.model.CashFlowMonth
-import com.guibilar.financeinsights.core.model.CashFlowReport
 import com.guibilar.financeinsights.core.model.RegisteredPlan
-import java.time.LocalDate
-import java.time.YearMonth
-import kotlin.math.abs
 
-// Figures of the dashboard's tiles and cards. What needs attention is not here: the server's Alerts module owns those
-// rules (Hestia T15), and the Money pages read them from GET /api/alerts (T67).
-
-/**
- * This month against a usual one at the same point: the monthly average spread evenly over the month, up to today.
- * A whole usual month against a few days of this one would always read as far under.
- */
-fun usualHint(spent: Double, monthlyAverage: Double, today: LocalDate): SpentHint? {
-    if (monthlyAverage <= 0) return null
-    val expected = monthlyAverage * today.dayOfMonth / YearMonth.from(today).lengthOfMonth()
-    val difference = spent - expected
-    // Under a cent either way is neither: not "$0.00 under".
-    if (abs(difference) < 0.005) return SpentHint("about the same as a usual month by now", up = false, worse = false)
-    return SpentHint(
-        "${Money.format(abs(difference))} ${if (difference > 0) "over" else "under"} a usual month by now",
-        up = difference > 0,
-        worse = difference > 0,
-    )
-}
-
-/** This month's income, spending and what was left over; null before anything is recorded this month. */
-fun leftOverThisMonth(report: CashFlowReport, today: LocalDate): CashFlowMonth? =
-    report.months.firstOrNull { monthOf(it.month) == YearMonth.from(today) }
+// Figures of the dashboard's cards. The headline tiles and what needs attention are not here: the server owns those
+// rules, and the Money pages read them from GET /api/today and GET /api/alerts.
 
 /** Investment accounts, and savings held in a registered plan, by balance. */
 fun investments(accounts: List<Account>): List<Account> =

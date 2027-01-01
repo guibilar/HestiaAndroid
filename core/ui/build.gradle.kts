@@ -10,6 +10,8 @@ android {
 dependencies {
     api(project(":core:common"))
     api(project(":core:network"))
+    // The tiles of GET /api/today, on Today and on the Money pages (TodayTiles.kt).
+    api(project(":core:today"))
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.ui.graphics)

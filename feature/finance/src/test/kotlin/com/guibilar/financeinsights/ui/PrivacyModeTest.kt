@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.guibilar.financeinsights.FakeAlertsApi
+import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.core.logic.Money
 import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
@@ -33,6 +34,7 @@ import java.time.LocalDate
 @Config(qualifiers = "w400dp-h1500dp-xxhdpi")
 class PrivacyModeTest {
     private val alerts = FakeAlertsApi()
+    private val todayCards = FakeTodayApi()
     @get:Rule val compose = createComposeRule()
     private val hidden = mutableStateOf(false)
 
@@ -52,7 +54,7 @@ class PrivacyModeTest {
     @Test
     fun hidesAndShowsEveryAmount() {
         Money.hidden = { hidden.value }
-        val model = DashboardViewModel(FakeFinanceApi(), alerts) { LocalDate.of(2026, 10, 4) }
+        val model = DashboardViewModel(FakeFinanceApi(), alerts, todayCards) { LocalDate.of(2026, 10, 4) }
         compose.setContent {
             FinanceTheme(ripples = false, darkTheme = false, dynamicColor = false) {
                 Surface {

@@ -525,7 +525,7 @@ fun MainScreen(
                                     is JournalRoute -> nav.openJournal()
                                     InboxRoute -> nav.openInbox()
                                     is CalendarRoute -> nav.openCalendar()
-                                    else -> module.route?.let { nav.navigate(it) }
+                                    else -> nav.navigate(module.route)
                                 }
                             },
                         )
@@ -548,7 +548,7 @@ fun MainScreen(
                             account = account,
                             version = BuildConfig.VERSION_NAME,
                             contentPadding = padding,
-                            open = { module -> module.route?.let { nav.navigate(it) } },
+                            open = { module -> nav.navigate(module.route) },
                             openSettings = { nav.navigate(AppSettingsRoute) },
                             openTimeline = { nav.navigate(TimelineRoute) },
                             openAccount = { nav.navigate(AccountSettingsRoute) },
@@ -567,6 +567,7 @@ fun MainScreen(
                         nav = nav,
                         api = api,
                         alerts = alertsApi,
+                        today = todayApi,
                         account = account,
                         onSignOut = onSignOut,
                         contentPadding = padding,

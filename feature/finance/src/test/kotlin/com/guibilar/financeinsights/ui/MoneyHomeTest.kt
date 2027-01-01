@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.guibilar.financeinsights.AlertSamples
 import com.guibilar.financeinsights.FakeAlertsApi
+import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.TodaySamples
 import com.guibilar.financeinsights.core.today.TodayCardType
@@ -37,6 +38,7 @@ import java.time.LocalDate
 @Config(qualifiers = "w400dp-h1300dp-xxhdpi")
 class MoneyHomeTest {
     private val alerts = FakeAlertsApi()
+    private val todayCards = FakeTodayApi()
     @get:Rule val compose = createComposeRule()
 
     private val api = FakeFinanceApi()
@@ -50,7 +52,7 @@ class MoneyHomeTest {
     private fun shoot(name: String) = compose.onRoot().captureRoboImage("build/shots/$name.png")
 
     private fun home(dark: Boolean = false, open: (Any) -> Unit = {}, openImport: () -> Unit = {}): DashboardViewModel {
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         show(dark) { MoneyHomeScreen(model, PaddingValues(), onBack = {}, open = open, openImport = openImport) }
         return model
     }
@@ -149,7 +151,7 @@ class MoneyHomeTest {
         )
         alerts.answer = AlertSamples.complete.copy(alerts = listOf(behind))
         val accounts = mutableListOf<String?>()
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         show {
             MoneyHomeScreen(model, PaddingValues(), onBack = {}, open = {}, openImport = {}, openAccountImport = { accounts += it })
         }

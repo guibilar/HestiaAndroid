@@ -2,6 +2,7 @@ package com.guibilar.financeinsights.ui
 
 import com.guibilar.financeinsights.AlertSamples
 import com.guibilar.financeinsights.FakeAlertsApi
+import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.TodaySamples
 import com.guibilar.financeinsights.core.logic.DataChanges
@@ -28,6 +29,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
     private val alerts = FakeAlertsApi()
+    private val todayCards = FakeTodayApi()
     private val dispatcher = StandardTestDispatcher()
     private val api = FakeFinanceApi()
     private val today = LocalDate.of(2026, 10, 3)
@@ -45,7 +47,7 @@ class DashboardViewModelTest {
     @Test
     fun `each report shows as it arrives, without waiting for a slow one`() = runTest(dispatcher) {
         api.slow["yearReport"] = 10_000
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         runCurrent()
 
         val state = model.state.value
@@ -63,7 +65,7 @@ class DashboardViewModelTest {
     @Test
     fun `what needs attention is the server's Money alerts, in its order`() = runTest(dispatcher) {
         alerts.answer = AlertSamples.many
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
 
         val loaded = model.state.value.alerts as LoadState.Loaded<MoneyAlerts>
@@ -77,7 +79,7 @@ class DashboardViewModelTest {
     @Test
     fun `a partial check keeps its items, with a note`() = runTest(dispatcher) {
         alerts.answer = AlertSamples.partial
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
 
         val loaded = model.state.value.alerts as LoadState.Loaded<MoneyAlerts>
@@ -88,7 +90,7 @@ class DashboardViewModelTest {
     @Test
     fun `Money that the server could not check is a failure, with a retry that asks for a fresh check`() = runTest(dispatcher) {
         alerts.answer = AlertSamples.failed
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
         assertEquals(LoadState.Failed(DashboardViewModel.ALERTS_FAILED), model.state.value.alerts)
 
@@ -102,7 +104,7 @@ class DashboardViewModelTest {
     @Test
     fun `a failed request is a failure, and the other cards still load`() = runTest(dispatcher) {
         alerts.failing = true
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
 
         assertTrue(model.state.value.alerts is LoadState.Failed)
@@ -111,7 +113,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `pull to refresh asks for a fresh check, a return without a change does not`() = runTest(dispatcher) {
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
         model.resumed()
         model.resumed()
@@ -124,7 +126,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `after a change in the app, the next load asks for a fresh check, one time`() = runTest(dispatcher) {
-        val model = DashboardViewModel(api, alerts) { today }
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
         model.resumed()
 
@@ -134,9 +136,53 @@ class DashboardViewModelTest {
         model.resumed()
         advanceUntilIdle()
         // A new screen after the fresh check: the stored alerts are fresh enough.
-        DashboardViewModel(api, alerts) { today }
+        DashboardViewModel(api, alerts, todayCards) { today }
         advanceUntilIdle()
 
         assertEquals(listOf(false, true, false, false), alerts.calls)
+    }
+
+    @Test
+    fun `the headline tiles are the server's Money tiles`() = runTest(dispatcher) {
+        todayCards.answer = TodaySamples.twoModules
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(TodaySamples.spent, TodaySamples.leftOver, TodaySamples.netWorth, TodaySamples.budgets),
+            model.state.value.tiles.valueOrNull,
+        )
+        assertEquals(listOf(false), todayCards.calls)
+    }
+
+    @Test
+    fun `an answer without the Money tiles is a failure, with a retry that asks for new ones`() = runTest(dispatcher) {
+        todayCards.answer = TodaySamples.failed
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
+        advanceUntilIdle()
+        assertEquals(LoadState.Failed(DashboardViewModel.TILES_FAILED), model.state.value.tiles)
+
+        todayCards.answer = TodaySamples.complete
+        model.retryTiles()
+        advanceUntilIdle()
+        assertEquals(4, model.state.value.tiles.valueOrNull?.size)
+        assertEquals(listOf(false, true), todayCards.calls)
+    }
+
+    @Test
+    fun `a change in the app asks for new tiles, and a quiet failure keeps the old ones`() = runTest(dispatcher) {
+        val model = DashboardViewModel(api, alerts, todayCards) { today }
+        advanceUntilIdle()
+        model.resumed()
+
+        DataChanges.changed()
+        model.resumed()
+        advanceUntilIdle()
+        assertEquals(listOf(false, true), todayCards.calls)
+
+        todayCards.failing = true
+        model.resumed()
+        advanceUntilIdle()
+        assertEquals(4, model.state.value.tiles.valueOrNull?.size)
     }
 }
