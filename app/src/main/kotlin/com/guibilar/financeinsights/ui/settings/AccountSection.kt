@@ -2,29 +2,26 @@ package com.guibilar.financeinsights.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import android.content.Intent
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -39,51 +36,25 @@ import com.guibilar.financeinsights.core.logic.MIN_PASSWORD_LENGTH
 import com.guibilar.financeinsights.ui.AccountInfo
 import kotlinx.coroutines.launch
 
-/** Who is signed in where; changing the password; signing out other phones and browsers, or this one. */
+/** The account part of the settings: who is signed in where, the password, the calendar feed, and signing out. */
 @Composable
-fun AccountSettingsScreen(
-    model: AccountSettingsViewModel,
-    account: AccountInfo,
-    onSignOut: suspend () -> Unit,
-    contentPadding: PaddingValues,
-    canWrite: Boolean = false,
-    onBack: () -> Unit,
-) {
+fun AccountSection(model: AccountSettingsViewModel, account: AccountInfo, onSignOut: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmOthers by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
-    SettingsScaffold("Account", onBack, contentPadding, model.messages) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(16.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("Signed in as ${account.username}", style = MaterialTheme.typography.titleMedium)
-            Text(account.server, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HorizontalDivider()
-            ChangePassword(model)
-            HorizontalDivider()
-            CalendarFeed(account.server)
-            if (canWrite) {
-                HorizontalDivider()
-                Text("Push notifications", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "The server sends new alerts to its ntfy topic. Send a test to check that your phone gets them.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(onClick = { model.sendTestPush() }, modifier = Modifier.fillMaxWidth()) { Text("Send a test notification") }
-            }
-            HorizontalDivider()
-            Text("Sessions", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Signs out every other phone and browser signed in to this account, say one you lost. This one stays signed in.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = { confirmOthers = true }, modifier = Modifier.fillMaxWidth()) { Text("Sign out everywhere else") }
-            // Asked first, like its neighbour: a slip meant typing the password again.
-            OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth()) { Text("Sign out of this phone") }
+    var changingPassword by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Signed in as ${account.username}", style = MaterialTheme.typography.bodyLarge)
+        Text(account.server, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (changingPassword) {
+            ChangePassword(model) { changingPassword = false }
+        } else {
+            OutlinedButton(onClick = { changingPassword = true }, modifier = Modifier.fillMaxWidth()) { Text("Change password") }
         }
+        // Asked first, as the others: a slip meant typing the password again.
+        OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth()) { Text("Sign out of this phone") }
+        OutlinedButton(onClick = { confirmOthers = true }, modifier = Modifier.fillMaxWidth()) { Text("Sign out everywhere else") }
+        CalendarFeed(account.server)
     }
     if (confirmSignOut) {
         ConfirmDelete(
@@ -129,7 +100,7 @@ private fun CalendarFeed(server: String) {
 }
 
 @Composable
-private fun ChangePassword(model: AccountSettingsViewModel) {
+private fun ChangePassword(model: AccountSettingsViewModel, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var current by remember { mutableStateOf("") }
     var new by remember { mutableStateOf("") }
@@ -188,16 +159,10 @@ private fun ChangePassword(model: AccountSettingsViewModel) {
             scope.launch {
                 val result = model.changePassword(current, new)
                 saving = false
-                if (result == null) {
-                    current = ""
-                    new = ""
-                    confirm = ""
-                    tried = false
-                } else {
-                    server = result
-                }
+                if (result == null) onClose() else server = result
             }
         },
         modifier = Modifier.fillMaxWidth().height(48.dp),
     ) { if (saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Change password") }
+    TextButton(onClick = onClose, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
 }

@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -65,8 +67,25 @@ class GesturesTest {
         transactions()
         compose.onNode(hasContentDescription("NO FRILLS #3121", substring = true)).performTouchInput { swipeRight() }
         compose.waitForIdle()
-        compose.onNodeWithText("Counts as").assertExists()
+        compose.onNodeWithText("Category").assertExists()
         assertTrue(api.sent.none { it.first == "deleteTransaction" })
+    }
+
+    @Test
+    fun `one Save changes the transaction and its budget, and More has the rest`() {
+        transactions()
+        compose.onNode(hasContentDescription("NO FRILLS #3121", substring = true)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Counts as").assertDoesNotExist()
+        compose.onNodeWithText("More").performScrollTo().performClick()
+        compose.onNodeWithText("Counts as").assertExists()
+
+        compose.onNodeWithText("Budget").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Eating out").performClick()
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("updateTransaction", "linkTransaction"), api.sent.map { it.first })
     }
 
     @Test

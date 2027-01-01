@@ -18,7 +18,8 @@ import com.guibilar.financeinsights.TodaySamples
 import com.guibilar.financeinsights.core.today.TodayCardType
 import com.guibilar.financeinsights.core.today.filledText
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
-import com.guibilar.financeinsights.ui.money.MoneyHomeScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
+import com.guibilar.financeinsights.ui.settings.MoneySetupScreen
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,8 +31,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 /**
- * The Money module's home: the four tiles, what needs attention (the server's Money alerts, the same items as on
- * Today), and a row for each finance page that opens it.
+ * The Money page's links: what needs attention (the server's Money alerts, the same items as on Today), a button for
+ * each finance page, and the Setup page with a row for each of its own.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,6 +43,7 @@ class MoneyHomeTest {
     @get:Rule val compose = createComposeRule()
 
     private val api = FakeFinanceApi()
+    private val account = AccountInfo("dev", "https://finance.example.ts.net")
     private val today = LocalDate.of(2026, 10, 3)
 
     private fun show(dark: Boolean = false, content: @Composable () -> Unit) {
@@ -53,20 +55,8 @@ class MoneyHomeTest {
 
     private fun home(dark: Boolean = false, open: (Any) -> Unit = {}, openImport: () -> Unit = {}): DashboardViewModel {
         val model = DashboardViewModel(api, alerts, todayCards) { today }
-        show(dark) { MoneyHomeScreen(model, PaddingValues(), onBack = {}, open = open, openImport = openImport) }
+        show(dark) { MoneyScreen(model, account, {}, PaddingValues(), onBack = {}, open = open, openImport = openImport) }
         return model
-    }
-
-    @Test
-    fun money() {
-        home()
-        shoot("money")
-    }
-
-    @Test
-    fun moneyDark() {
-        home(dark = true)
-        shoot("money-dark")
     }
 
     @Test
@@ -153,24 +143,30 @@ class MoneyHomeTest {
         val accounts = mutableListOf<String?>()
         val model = DashboardViewModel(api, alerts, todayCards) { today }
         show {
-            MoneyHomeScreen(model, PaddingValues(), onBack = {}, open = {}, openImport = {}, openAccountImport = { accounts += it })
+            MoneyScreen(model, account, {}, PaddingValues(), onBack = {}, open = {}, openImport = {}, openAccountImport = { accounts += it })
         }
         compose.onNodeWithText("Visa: statements reach Aug 31").performScrollTo().performClick()
         assertEquals(listOf<String?>("a1"), accounts)
     }
 
     @Test
-    fun `each row opens its page`() {
+    fun `each button opens its page`() {
         val opened = mutableListOf<Any>()
         alerts.answer = AlertSamples.noMoney
         home(open = { opened += it })
-        listOf("Dashboard", "Review", "Transactions", "Subscriptions", "Accounts", "Categories", "Tags", "Rules").forEach {
+        listOf("Review", "Transactions", "Subscriptions", "Investments", "Setup").forEach {
             compose.onNodeWithText(it).performScrollTo().performClick()
         }
-        assertEquals(
-            listOf(DashboardRoute, ReviewRoute(), TransactionsRoute(), SubscriptionsRoute, AccountsRoute, CategoriesRoute, TagsRoute, RulesRoute),
-            opened,
-        )
+        assertEquals(listOf(ReviewRoute(), TransactionsRoute(), SubscriptionsRoute, InvestmentsRoute, MoneySetupRoute), opened)
+    }
+
+    @Test
+    fun `setup opens its four pages`() {
+        val opened = mutableListOf<Any>()
+        show { MoneySetupScreen(PaddingValues(), onBack = {}, open = { opened += it }) }
+        shoot("money-setup")
+        listOf("Accounts", "Categories", "Tags", "Rules").forEach { compose.onNodeWithText(it).performClick() }
+        assertEquals(listOf<Any>(AccountsRoute, CategoriesRoute, TagsRoute, RulesRoute), opened)
     }
 
     @Test

@@ -8,7 +8,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.guibilar.financeinsights.FakeAlertsApi
 import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
-import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
 import org.junit.Rule
@@ -33,7 +33,7 @@ class AuditScreenshotTest {
     fun dashboardAtLargestText() {
         RuntimeEnvironment.setFontScale(2.0f)
         val model = DashboardViewModel(FakeFinanceApi(), alerts, todayCards) { LocalDate.of(2026, 10, 3) }
-        compose.setContent { FinanceTheme(ripples = false, dynamicColor = false) { Surface { DashboardScreen(model, AccountInfo("dev", "s"), {}, PaddingValues(), {}) } } }
+        compose.setContent { FinanceTheme(ripples = false, dynamicColor = false) { Surface { MoneyScreen(model, AccountInfo("dev", "s"), {}, PaddingValues(), {}) } } }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/audit-dashboard-font-2x.png")
     }

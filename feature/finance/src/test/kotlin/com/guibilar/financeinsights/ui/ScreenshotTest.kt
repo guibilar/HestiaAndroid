@@ -13,7 +13,7 @@ import com.guibilar.financeinsights.FakeAlertsApi
 import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.core.model.BreakdownInterval
-import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
 import com.guibilar.financeinsights.ui.transactions.TransactionsScreen
@@ -57,7 +57,7 @@ class ScreenshotTest {
 
     private fun dashboard(dark: Boolean) {
         val model = DashboardViewModel(api, alerts, todayCards) { today }
-        show(dark) { DashboardScreen(model, account, {}, PaddingValues(), {}) }
+        show(dark) { MoneyScreen(model, account, {}, PaddingValues(), {}) }
         shoot(if (dark) "dashboard-dark" else "dashboard")
         compose.onNodeWithText("Table").performClick()
         compose.waitForIdle()
@@ -68,7 +68,7 @@ class ScreenshotTest {
     fun dashboardWithAFailedReport() {
         api.failing += "yearReport"
         val model = DashboardViewModel(api, alerts, todayCards) { today }
-        show { DashboardScreen(model, account, {}, PaddingValues(), {}) }
+        show { MoneyScreen(model, account, {}, PaddingValues(), {}) }
         shoot("dashboard-failed")
     }
 
@@ -88,7 +88,7 @@ class ScreenshotTest {
     private fun dashboardWithAlerts(name: String, setUp: FakeAlertsApi.() -> Unit) {
         alerts.setUp()
         val model = DashboardViewModel(api, alerts, todayCards) { today }
-        show { DashboardScreen(model, account, {}, PaddingValues(), {}) }
+        show { MoneyScreen(model, account, {}, PaddingValues(), {}) }
         shoot(name)
     }
 

@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -103,6 +104,19 @@ class InboxTest {
         compose.onAllNodesWithText("Undo")[0].performClick()
         compose.waitForIdle()
         assertNull(api.notes.first { it.id == "n1" }.doneAt)
+    }
+
+    @Test
+    fun `the menu of a note has the less usual actions`() {
+        show()
+        compose.onNodeWithText("To journal").assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("More actions")[0].performClick()
+        compose.waitForIdle()
+        assertShows("Edit", "Delete")
+        compose.onNodeWithText("To journal").performClick()
+        compose.waitForIdle()
+        assertEquals("done" to ("n1" to "Journal"), api.sent.last { it.first == "done" })
+        assertTrue(journal.sent.any { it.first == "save" })
     }
 
     @Test

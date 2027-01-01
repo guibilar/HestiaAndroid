@@ -31,7 +31,7 @@ import com.guibilar.financeinsights.core.model.CategoryRuleInput
 import com.guibilar.financeinsights.core.model.TransactionBulkUpdate
 import com.guibilar.financeinsights.ui.settings.RulesScreen
 import com.guibilar.financeinsights.ui.settings.RulesViewModel
-import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
 import com.guibilar.financeinsights.ui.insights.RecurringScreen
 import com.guibilar.financeinsights.ui.insights.RecurringViewModel
@@ -134,7 +134,7 @@ class InsightsScreensTest {
     fun dashboardForecast() {
         val pages = mutableListOf<Any>()
         val model = DashboardViewModel(api, alerts, todayCards) { today }
-        show { DashboardScreen(model, AccountInfo("dev", "s"), {}, PaddingValues(), {}, openPage = { pages += it }) }
+        show { MoneyScreen(model, AccountInfo("dev", "s"), {}, PaddingValues(), open = { pages += it }) }
 
         compose.onNodeWithText("Where the month is heading").assertExists()
         compose.onNodeWithText("$2,065.19").assertExists()
@@ -159,15 +159,16 @@ class InsightsScreensTest {
         alerts.answer = AlertSamples.many
         val model = DashboardViewModel(api, alerts, todayCards) { today }
         show {
-            DashboardScreen(
-                model, AccountInfo("dev", "s"), {}, PaddingValues(), {},
+            MoneyScreen(
+                model, AccountInfo("dev", "s"), {}, PaddingValues(),
                 openImport = { imports++ },
-                openPage = { opened += it },
+                open = { opened += it },
             )
         }
 
         compose.onNodeWithText("Left over this month").assertExists()
-        compose.onNodeWithText("Net worth").performClick()
+        // The tile; the button below has the same name.
+        compose.onAllNodesWithText("Net worth")[0].performClick()
         assertEquals(listOf<Any>(NetWorthRoute), opened)
         compose.onNodeWithText("Needs attention").performScrollTo()
         shoot("dashboard-attention")

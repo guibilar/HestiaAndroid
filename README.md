@@ -22,18 +22,19 @@ off by default now, so the app looks like Hestia; turn it on for Material You.
 
 The app is the shell of Hestia, a personal "everything app". Finance is its first module, **Money**.
 
-The bar at the bottom has five items: **Today**, **Timeline**, **Capture** (the round + in the middle), **Modules** and
+The bar at the bottom has five items: **Today**, **Calendar**, **Add** (the round + in the middle), **Modules** and
 **Search**. Each keeps its own back stack, and Back from any of them returns to Today.
 
 - **Today** shows the cards that the server gives for today (`GET /api/today` on Hestia.Api): each module's tiles
   (Money first, with its four headline tiles), then one "Needs attention" list. A tile or an item opens its page. Pull down to get new cards. If a module could not load all its figures,
   Today says so; if a module failed, it has its own "Try again".
 - **Modules** lists the modules. Money opens its home, Documents its list, Tasks, Home, People, Inbox and Journal their
-  screens. Under them are the app's settings and your account.
-- **Money** (its home) has the four tiles, the Money items of "Needs attention" (the same as on Today), and a row for each finance page: Dashboard, Net worth and Review; Transactions,
-  Budgets and Subscriptions; and Accounts, Categories, Tags and Rules. Back from a finance page returns to the Money
-  home, and then to where you opened it from.
-- **Capture** has eight buttons. "Note" opens the Inbox (T18) for a quick note. "Task" opens the quick add of Tasks; "Item" opens a new item of Home; "Person" opens a
+  screens. Under them are the Timeline and the settings, with your account.
+- **Money** is one page: the four tiles, the Money items of "Needs attention" (the same as on Today), a button for each
+  finance page (Transactions, Budgets, Subscriptions, Net worth, Investments, Review and Setup), then the month's reports
+  and charts. Setup has Accounts, Categories, Tags and Rules. Back from a finance page returns to Money, and then to
+  where you opened it from.
+- **Add** has eight buttons. "Note" opens the Inbox (T18) for a quick note. "Task" opens the quick add of Tasks; "Item" opens a new item of Home; "Person" opens a
   new person; "Journal" opens today's journal entry; "Expense" opens
   the "Add transaction" form;
   "Scan" opens the document scanner and "Photo" the photo picker, for a new document.
@@ -124,8 +125,8 @@ them, a reach-out reminder, birthdays, gift ideas, and things lent or borrowed.
 **Inbox** (on Hestia.Api, `/api/inbox`, T18) keeps quick notes to sort later:
 
 - A quick note goes to the Inbox, or at once to a task (the first line is the title) or to today's journal entry.
-- Each note to sort has "To task", "To journal" (the app adds the thing, then marks the note sorted), "Done", "Edit" and
-  "Delete". "Sorted" shows the sorted notes, with "Undo". Today: the Inbox tile (`/inbox`) opens it.
+- Each note to sort has "To task" and "Done", and a menu with "To journal", "Edit" and "Delete". "To task" and "To
+  journal" add the thing, then mark the note sorted. "Sorted" shows the sorted notes, with "Undo". Today: the Inbox tile (`/inbox`) opens it.
 - A read-only user can read only.
 
 **Journal** (on Hestia.Api, `/api/journal`, T21) keeps one entry per day:
@@ -144,10 +145,10 @@ username and password. The session is kept between launches, for 14 days of inac
 
 The finance pages:
 
-- **Dashboard** has headline tiles: spent this month against a usual month at the same point, left over this month, net
+- **Money** has headline tiles: spent this month against a usual month at the same point, left over this month, net
   worth and budgets over their limit. Then **Needs attention**, where each item opens the place to deal with it. The
-  items come from the server (`GET /api/alerts`, the Money alerts of Hestia's Alerts module), so the Money home, the
-  dashboard and Today show the same items; the app has no copy of the rules. Today the server finds:
+  items come from the server (`GET /api/alerts`, the Money alerts of Hestia's Alerts module), so the Money page
+  and Today show the same items; the app has no copy of the rules. Today the server finds:
   - budgets over their limit;
   - no statement imported for more than a week;
   - an account whose statements stop before last month;
@@ -203,7 +204,7 @@ The finance pages:
   "Undo cash out" for a cashable GIC. "Plan a ladder" splits an amount over terms at the rates that you enter, and saves
   nothing. The server calculates every value (`/api/Gics`, `/api/Reports/gic-ladder`, `/api/Reports/gic-insurance`).
   The GIC alerts (a maturity soon, the CDIC limit) open this page. With read-only access, the changes are hidden.
-  "Coming payments" lists what the issuers pay in the next twelve months, "Interest for your tax return" the interest of
+  The reports are below the GICs, closed until you pick one. "Coming payments" lists what the issuers pay in the next twelve months, "Interest for your tax return" the interest of
   a calendar year, and "Return after inflation" what the GICs earned a year (`/api/Reports/gic-events`, `gic-tax` and
   `gic-returns`). The web app also shows and changes the inflation data; the app does not.
 - **Subscriptions** (payments that come again and again, what they cost and when the next is due) and **Review** (a
@@ -217,11 +218,11 @@ The finance pages:
   possible match),
   **Categories**, **Tags** and **Rules** (category rules in order, which you can drag; flow rules; and "Sort them" for
   the merchants no rule names).
-- Settings and your account (change the password, sign out everywhere else, sign out) are on the Modules page. The
-  account page also shows the **calendar feed** address (`<server>/api/calendar/feed.ics?token=YOUR_FEED_TOKEN`)
+- **Settings** (from the Modules page) has your account at its end: change the password, sign out of this phone, sign out
+  everywhere else. It also shows the **calendar feed** address (`<server>/api/calendar/feed.ics?token=YOUR_FEED_TOKEN`)
   with a Share button, and, with write access, **Send a test notification** (`POST /api/alerts/push/test`), which
   checks the server's ntfy push.
-- **Settings:**
+- The app's own settings:
   - colours from the wallpaper;
   - the colour of the app icon: terracotta, sage, honey or dark. Each one is an `activity-alias` of `MainActivity` in the
     manifest, and `AppIcon` enables one of them. `MainActivity` itself has no launcher entry;
@@ -241,18 +242,18 @@ The finance pages:
     was on, the server alert notifications and Money turn on.
   - The **monthly review** is checked on the phone every few hours. The server has no alert for it yet (T82).
 - **Widget and shortcut:** a home-screen widget shows this month's spending and the fullest budgets; a tap opens the
-  Money dashboard. Long-pressing the app's icon offers "Add transaction". The widget, the shortcut, the notifications
+  Money page. Long-pressing the app's icon offers "Add transaction". The widget, the shortcut, the notifications
   and shared statements open their page over the Money home.
 
 ## Tablets and foldables
 
 From a small tablet's width (or a phone on its side) the five items are a rail at the side. On a tablet:
 
-- Home's cards sit in two columns, under the four headline tiles in one row;
+- Money's cards sit in two columns, under the four headline tiles in one row;
 - Transactions are a centred list, a tapped one opening over it as on a phone;
 - Budgets are cards side by side;
 - Net worth's figures are tiles in a row, over cards for the months and the accounts;
-- Today, Modules, the Money home, Settings and the setup pages are a centred column rather than rows across the whole
+- Today, Modules, Settings and the setup pages are a centred column rather than rows across the whole
   screen.
 
 ## Reaching the server
@@ -362,14 +363,14 @@ The app is split into Gradle modules, so that more modules (documents, tasks, an
 | `:feature:search` | Android library | The Search screen (T17), with its own API and models (`SearchApi`). It depends on `:core:network` and `:core:ui` only; the app opens a hit's page through `todayDestination`. |
 | `:feature:timeline` | Android library | The Timeline screen (T16), with its own API and models (`TimelineApi`). It depends on `:core:network` and `:core:ui` only; the app opens an entry's page through `todayDestination`. |
 | `:feature:people` | Android library | The People module: the People screen, a person (actions, gift ideas, loans, history, links), the person form, and its navigation graph (`peopleGraph`). It depends on `:core:people` and `:core:ui` only; linked pages open through `PeopleHost`. |
-| `:app` | Android app | `MainActivity`, the application class, the module registry, the navigation host with the bar (Today, Timeline, Capture, Modules, Search), sign-in, the lock, the account page, the app's settings, and the alert notifications (`notifications/`). |
+| `:app` | Android app | `MainActivity`, the application class, the module registry, the navigation host with the bar (Today, Calendar, Add, Modules, Search), sign-in, the lock, the settings with the account, and the alert notifications (`notifications/`). |
 
 How they connect:
 
 - `:feature:finance` does not depend on `:app`. The app calls `financeGraph(...)` in its navigation host. The bar shows
   the finance pages under Modules (`isFinancePage()`). `rememberFinanceRequests(...)` sends shared statements and quick
   actions (shortcut, widget, notifications, Capture) to the finance pages, over the Money home (`openFinancePage(...)`).
-  The Money home shows its tiles and its "Needs attention" items with `MoneyGlance(...)`. The tiles are the Money tiles
+  The Money page is `MoneyScreen`. The tiles are the Money tiles
   of `GET /api/today` (`TodayTile` in `:core:ui`), the same as on Today, so the app has no copy of their rules. The items are the server's Money
   alerts (`AlertsApi`); their links go through the same `todayDestination(...)` as Today, and `MoneyLink.route` gives
   each finance page's route.

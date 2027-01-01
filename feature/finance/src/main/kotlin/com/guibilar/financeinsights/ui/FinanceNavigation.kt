@@ -33,13 +33,13 @@ import com.guibilar.financeinsights.core.today.TodayApi
 import com.guibilar.financeinsights.core.today.MoneyLink
 import com.guibilar.financeinsights.ui.budgets.BudgetsScreen
 import com.guibilar.financeinsights.ui.budgets.BudgetsViewModel
-import com.guibilar.financeinsights.ui.dashboard.DashboardScreen
+import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
 import com.guibilar.financeinsights.ui.insights.RecurringScreen
 import com.guibilar.financeinsights.ui.insights.RecurringViewModel
 import com.guibilar.financeinsights.ui.insights.ReviewScreen
 import com.guibilar.financeinsights.ui.insights.ReviewViewModel
-import com.guibilar.financeinsights.ui.money.MoneyHomeScreen
+import com.guibilar.financeinsights.ui.settings.MoneySetupScreen
 import com.guibilar.financeinsights.ui.settings.AccountsScreen
 import com.guibilar.financeinsights.ui.settings.AccountsViewModel
 import com.guibilar.financeinsights.ui.settings.CategoriesScreen
@@ -62,12 +62,13 @@ import kotlinx.serialization.Serializable
 // The finance module's way in: its routes, the Money home, what it takes from outside the screens (shared statements,
 // quick actions), and financeGraph, which the app's navigation host calls. The app's own pages stay in the app.
 
-/** The Money module's home: the headline tiles and a row for each finance page. */
+/** The Money module's page: the headline tiles, what needs attention, a button for each finance page, and the charts. */
 @Serializable
 data object MoneyHomeRoute
 
+/** Accounts, Categories, Tags and Rules, behind one entry. */
 @Serializable
-data object DashboardRoute
+data object MoneySetupRoute
 
 @Serializable
 data object BudgetsRoute
@@ -121,7 +122,7 @@ data class TransactionsRoute(
 
 /** Whether a page is one of the Money module's: the app's bar shows them under Modules. */
 fun NavDestination.isFinancePage(): Boolean =
-    hasRoute<MoneyHomeRoute>() || hasRoute<DashboardRoute>() || hasRoute<TransactionsRoute>() || hasRoute<BudgetsRoute>() ||
+    hasRoute<MoneyHomeRoute>() || hasRoute<MoneySetupRoute>() || hasRoute<TransactionsRoute>() || hasRoute<BudgetsRoute>() ||
         hasRoute<NetWorthRoute>() || hasRoute<ReviewRoute>() || hasRoute<SubscriptionsRoute>() || hasRoute<AccountsRoute>() ||
         hasRoute<CategoriesRoute>() || hasRoute<TagsRoute>() || hasRoute<RulesRoute>() || hasRoute<InvestmentsRoute>()
 
@@ -142,7 +143,7 @@ fun NavHostController.openMoneyHome() {
  */
 fun NavHostController.openFinancePage(route: Any) {
     if (!hasMoneyHome()) openMoneyHome()
-    if (route != MoneyHomeRoute) navigate(route) { popUpTo<MoneyHomeRoute>() }
+    if (route == MoneyHomeRoute) popBackStack<MoneyHomeRoute>(inclusive = false) else navigate(route) { popUpTo<MoneyHomeRoute>() }
 }
 
 /**
@@ -162,7 +163,6 @@ private fun NavHostController.hasMoneyHome() = runCatching { getBackStackEntry<M
 val MoneyLink.route: Any
     get() = when (this) {
         MoneyLink.Home -> MoneyHomeRoute
-        MoneyLink.Dashboard -> DashboardRoute
         MoneyLink.Transactions, MoneyLink.Import -> TransactionsRoute()
         MoneyLink.NetWorth -> NetWorthRoute
         MoneyLink.Budgets -> BudgetsRoute
@@ -253,7 +253,7 @@ fun rememberFinanceRequests(
                 if (entry?.destination?.hasRoute<TransactionsRoute>() != true) nav.openFinancePage(TransactionsRoute())
                 addRequested.value = true
             }
-            QuickAction.Dashboard -> nav.openFinancePage(DashboardRoute)
+            QuickAction.Dashboard -> nav.openFinancePage(MoneyHomeRoute)
             QuickAction.Budgets -> nav.openFinancePage(BudgetsRoute)
             QuickAction.Subscriptions -> nav.openFinancePage(SubscriptionsRoute)
             QuickAction.Review -> nav.openFinancePage(ReviewRoute())
@@ -276,9 +276,9 @@ fun rememberFinanceRequests(
 fun NavGraphBuilder.financeGraph(
     nav: NavHostController,
     api: FinanceApi,
-    /** The "Needs attention" items of the Money home and the dashboard. */
+    /** The "Needs attention" items of the Money page. */
     alerts: AlertsApi,
-    /** The headline tiles of the Money home and the dashboard. */
+    /** The headline tiles of the Money page. */
     today: TodayApi,
     account: AccountInfo,
     onSignOut: suspend () -> Unit,
@@ -300,46 +300,25 @@ fun NavGraphBuilder.financeGraph(
     }
     val openImport: () -> Unit = { openAccountImport(null) }
     composable<MoneyHomeRoute> {
-        MoneyHomeScreen(
-            model = viewModel { DashboardViewModel(api, alerts, today) },
-            contentPadding = padding,
-            onBack = back,
-            open = { route -> nav.navigate(route) },
-            openImport = openImport,
-            openAccountImport = { openAccountImport(it) },
-        )
-    }
-    composable<DashboardRoute> {
-        val model = viewModel { DashboardViewModel(api, alerts, today) }
         val hidden = amountsHidden?.collectAsState()?.value ?: false
-        DashboardScreen(
-            amountsHidden = hidden,
-            toggleAmounts = setAmountsHidden?.let { { it(!hidden) } },
-            model = model,
+        MoneyScreen(
+            model = viewModel { DashboardViewModel(api, alerts, today) },
             account = account,
             onSignOut = onSignOut,
             contentPadding = padding,
-            onBack = back,
-            openTransactions = { route ->
-                // A new list on these criteria, Back returning to the dashboard.
-                nav.navigate(route) { popUpTo<DashboardRoute>() }
+            open = { route ->
+                // A tile about the whole month links to this page.
+                if (route != MoneyHomeRoute) nav.navigate(route) { popUpTo<MoneyHomeRoute>() }
             },
-            openBudgets = { nav.navigate(BudgetsRoute) },
-            openRules = { nav.navigate(RulesRoute) },
-            openReview = { nav.navigate(ReviewRoute()) },
-            openSubscriptions = { nav.navigate(SubscriptionsRoute) },
-            openAccounts = { nav.navigate(AccountsRoute) },
+            onBack = back,
             openImport = openImport,
             openAccountImport = { openAccountImport(it) },
-            openPage = { route ->
-                when (route) {
-                    DashboardRoute -> {}
-                    // One transaction, or a new list: Back returns to the dashboard.
-                    is TransactionsRoute -> nav.navigate(route) { popUpTo<DashboardRoute>() }
-                    else -> nav.navigate(route)
-                }
-            },
+            amountsHidden = hidden,
+            toggleAmounts = setAmountsHidden?.let { { it(!hidden) } },
         )
+    }
+    composable<MoneySetupRoute> {
+        MoneySetupScreen(padding, onBack = back, open = { route -> nav.navigate(route) })
     }
     composable<SubscriptionsRoute> {
         RecurringScreen(

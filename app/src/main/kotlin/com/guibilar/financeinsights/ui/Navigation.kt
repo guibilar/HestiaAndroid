@@ -141,7 +141,6 @@ import com.guibilar.financeinsights.ui.common.MEDIUM_WIDTH
 import com.guibilar.financeinsights.ui.common.windowWidth
 import com.guibilar.financeinsights.ui.modules.MODULES
 import com.guibilar.financeinsights.ui.modules.ModulesScreen
-import com.guibilar.financeinsights.ui.settings.AccountSettingsScreen
 import com.guibilar.financeinsights.ui.settings.AccountSettingsViewModel
 import com.guibilar.financeinsights.ui.settings.AppSettingsScreen
 import com.guibilar.financeinsights.ui.shell.CaptureActions
@@ -169,9 +168,6 @@ data object ModulesRoute
 
 @Serializable
 data object SearchRoute
-
-@Serializable
-data object AccountSettingsRoute
 
 @Serializable
 data object AppSettingsRoute
@@ -271,7 +267,7 @@ private val topLevel = listOf(
     TopLevel("Modules", Icons.Outlined.GridView, ModulesRoute, {
         it.hasRoute<ModulesRoute>() || it.isFinancePage() || it.isDocumentsPage() || it.isTasksPage() ||
             it.isHomePage() || it.isPeoplePage() || it.isJournalPage() || it.isInboxPage() || it.hasRoute<TimelineRoute>() ||
-            it.hasRoute<AppSettingsRoute>() || it.hasRoute<AccountSettingsRoute>()
+            it.hasRoute<AppSettingsRoute>()
     }),
     TopLevel("Search", Icons.Outlined.Search, SearchRoute, { it.hasRoute<SearchRoute>() }),
 )
@@ -286,7 +282,7 @@ private fun tabOf(destination: NavDestination): Int = topLevel.indexOfFirst { it
 private fun NavDestination.isFocusedPage(): Boolean =
     hasRoute<DocumentRoute>() || hasRoute<AddDocumentRoute>() || hasRoute<ItemRoute>() || hasRoute<NewItemRoute>() ||
         hasRoute<PersonRoute>() || hasRoute<PersonFormRoute>() || hasRoute<PeopleImportRoute>() ||
-        hasRoute<AppSettingsRoute>() || hasRoute<AccountSettingsRoute>()
+        hasRoute<AppSettingsRoute>()
 
 /** Opens a top-level page as the bar does: each keeps its own back stack, and Back from it returns to Today. */
 private fun NavHostController.openTab(route: Any, restore: Boolean = true) {
@@ -551,7 +547,6 @@ fun MainScreen(
                             open = { module -> nav.navigate(module.route) },
                             openSettings = { nav.navigate(AppSettingsRoute) },
                             openTimeline = { nav.navigate(TimelineRoute) },
-                            openAccount = { nav.navigate(AccountSettingsRoute) },
                             badges = overdue?.takeIf { it > 0 }?.let { mapOf("tasks" to "$it overdue") }.orEmpty(),
                         )
                     }
@@ -646,17 +641,16 @@ fun MainScreen(
                         sharedIcs = sharedIcs,
                     )
                     composable<AppSettingsRoute> {
-                        if (preferences != null && financePreferences != null) {
-                            AppSettingsScreen(
-                                preferences, financePreferences, lock, padding, onBack = { nav.popBackStack() },
-                                alertSettings = alertSettings,
-                            )
-                        }
-                    }
-                    composable<AccountSettingsRoute> {
-                        AccountSettingsScreen(
-                            viewModel { AccountSettingsViewModel(client.auth, client.api<AlertsApi>()) }, account, onSignOut, padding,
-                            canWrite = canWrite, onBack = { nav.popBackStack() },
+                        // Without the app's own (a preview or a test of the shell), the same settings read from the phone.
+                        AppSettingsScreen(
+                            preferences ?: remember { AppPreferences(context) },
+                            financePreferences ?: remember { FinancePreferences(context) },
+                            lock, padding, onBack = { nav.popBackStack() },
+                            alertSettings = alertSettings,
+                            account = account,
+                            accountModel = viewModel { AccountSettingsViewModel(client.auth, client.api<AlertsApi>()) },
+                            onSignOut = onSignOut,
+                            canWrite = canWrite,
                         )
                     }
                 }

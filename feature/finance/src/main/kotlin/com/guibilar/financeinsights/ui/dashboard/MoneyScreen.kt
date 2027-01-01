@@ -59,6 +59,26 @@ import com.guibilar.financeinsights.ui.common.WIDE_CONTENT_WIDTH
 import com.guibilar.financeinsights.ui.common.SectionCard
 import com.guibilar.financeinsights.ui.common.Skeleton
 import com.guibilar.financeinsights.ui.transactions.TransactionRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.guibilar.financeinsights.ui.AccountsRoute
+import com.guibilar.financeinsights.ui.BudgetsRoute
+import com.guibilar.financeinsights.ui.InvestmentsRoute
+import com.guibilar.financeinsights.ui.MoneySetupRoute
+import com.guibilar.financeinsights.ui.NetWorthRoute
+import com.guibilar.financeinsights.ui.ReviewRoute
+import com.guibilar.financeinsights.ui.SubscriptionsRoute
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -72,27 +92,25 @@ fun categoryLink(categoryId: String, month: YearMonth? = null) = TransactionsRou
     interval = if (month != null) BreakdownInterval.Week else null,
 )
 
+/**
+ * The Money module's page: the headline tiles, what needs attention (the server's Money alerts, as on Today), a button
+ * for each finance page, then the month's reports and charts.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DashboardScreen(
+fun MoneyScreen(
     model: DashboardViewModel,
     account: AccountInfo,
     onSignOut: suspend () -> Unit,
     contentPadding: PaddingValues,
-    openTransactions: (TransactionsRoute) -> Unit,
-    /** Back to the Money home; none in previews and tests. */
+    /** Opens a finance page by its route: from a button, a card, a tile or a "Needs attention" item. */
+    open: (Any) -> Unit,
+    /** Back to where the page was opened from; none in previews and tests. */
     onBack: (() -> Unit)? = null,
-    openBudgets: () -> Unit = {},
-    openRules: () -> Unit = {},
-    openReview: () -> Unit = {},
-    openSubscriptions: () -> Unit = {},
-    openAccounts: () -> Unit = {},
     /** The transactions, with the import open. */
     openImport: () -> Unit = {},
     /** The import with an account picked, for a "Needs attention" item that names one (T63). */
     openAccountImport: (account: String?) -> Unit = { openImport() },
-    /** A finance page by its route: where a tile or a "Needs attention" item leads (the one link map, `todayDestination`). */
-    openPage: (Any) -> Unit = {},
     /** Privacy mode, and its quick switch (none without the app's settings, as in previews). */
     amountsHidden: Boolean = false,
     toggleAmounts: (() -> Unit)? = null,
@@ -108,7 +126,7 @@ fun DashboardScreen(
         TopAppBar(
             title = {
                 Column {
-                    Text("Dashboard", fontWeight = FontWeight.SemiBold)
+                    Text("Money", fontWeight = FontWeight.SemiBold)
                     Text("$monthName at a glance", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
@@ -136,34 +154,35 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        item(span = StaggeredGridItemSpan.FullLine) { HeadlineTiles(state.tiles, model::retryTiles, openPage) }
-                        // The server's Money alerts, the same items as on Today and the Money home.
+                        item(span = StaggeredGridItemSpan.FullLine) { HeadlineTiles(state.tiles, model::retryTiles, open) }
+                        // The server's Money alerts, the same items as on Today.
                         if (state.alerts.showsCard) {
                             item(span = StaggeredGridItemSpan.FullLine) {
-                                NeedsAttention(state.alerts, model::retryAlerts, openPage, openAccountImport)
+                                NeedsAttention(state.alerts, model::retryAlerts, open, openAccountImport)
                             }
                         }
+                        item(span = StaggeredGridItemSpan.FullLine) { Pages(open) }
                         item {
                             SectionCard(
                                 "Where the month is heading",
                                 subtitle = "If $monthName goes as usual",
                                 action = {
-                                    TextButton(onClick = openReview) {
+                                    TextButton(onClick = { open(ReviewRoute()) }) {
                                         Text("Last month")
                                         Spacer(Modifier.width(4.dp))
                                         Icon(Icons.AutoMirrored.Outlined.ArrowForward, null)
                                     }
                                 },
                             ) {
-                                Loaded(state.forecast, model::retryForecast) { forecast -> MonthForecast(forecast, openSubscriptions) }
+                                Loaded(state.forecast, model::retryForecast) { forecast -> MonthForecast(forecast) { open(SubscriptionsRoute) } }
                             }
                         }
-                        item { ByCategory(state, monthName, model, openTransactions) }
+                        item { ByCategory(state, monthName, model, open) }
                         item {
                             SectionCard(
                                 "Budgets at a glance",
                                 action = {
-                                    TextButton(onClick = openBudgets) {
+                                    TextButton(onClick = { open(BudgetsRoute) }) {
                                         Text("Manage")
                                         Spacer(Modifier.width(4.dp))
                                         Icon(Icons.AutoMirrored.Outlined.ArrowForward, null)
@@ -188,7 +207,7 @@ fun DashboardScreen(
                             SectionCard("Monthly spending", subtitle = "By category, this year") {
                                 Loaded(state.year, model::retryYear, lines = 6) { report ->
                                     if (report.monthlyData.isEmpty()) EmptyState("No spending recorded this year yet.")
-                                    else MonthlySpending(report, state.today, openTransactions)
+                                    else MonthlySpending(report, state.today, open)
                                 }
                             }
                         }
@@ -199,7 +218,7 @@ fun DashboardScreen(
                                     "Investments",
                                     subtitle = "What they hold, and this year's room",
                                     action = {
-                                        TextButton(onClick = openAccounts) {
+                                        TextButton(onClick = { open(AccountsRoute) }) {
                                             Text("Accounts")
                                             Spacer(Modifier.width(4.dp))
                                             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null)
@@ -212,7 +231,7 @@ fun DashboardScreen(
                             SectionCard(
                                 "Recent transactions",
                                 action = {
-                                    TextButton(onClick = { openTransactions(TransactionsRoute()) }) {
+                                    TextButton(onClick = { open(TransactionsRoute()) }) {
                                         Text("View all")
                                         Spacer(Modifier.width(4.dp))
                                         Icon(Icons.AutoMirrored.Outlined.ArrowForward, null)
@@ -228,6 +247,31 @@ fun DashboardScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The finance pages, a short tap from the top of the page. */
+private val PAGES: List<Triple<String, ImageVector, Any>> = listOf(
+    Triple("Transactions", Icons.AutoMirrored.Outlined.ReceiptLong, TransactionsRoute()),
+    Triple("Budgets", Icons.Outlined.AccountBalanceWallet, BudgetsRoute),
+    Triple("Subscriptions", Icons.Outlined.Autorenew, SubscriptionsRoute),
+    Triple("Net worth", Icons.AutoMirrored.Outlined.ShowChart, NetWorthRoute),
+    Triple("Investments", Icons.AutoMirrored.Outlined.TrendingUp, InvestmentsRoute),
+    Triple("Review", Icons.Outlined.CalendarMonth, ReviewRoute()),
+    Triple("Setup", Icons.Outlined.Tune, MoneySetupRoute),
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Pages(open: (Any) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PAGES.forEach { (name, icon, route) ->
+            AssistChip(
+                onClick = { open(route) },
+                label = { Text(name) },
+                leadingIcon = { Icon(icon, null, Modifier.size(AssistChipDefaults.IconSize)) },
+            )
         }
     }
 }
