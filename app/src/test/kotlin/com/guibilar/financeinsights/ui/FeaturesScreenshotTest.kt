@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
@@ -17,6 +19,7 @@ import com.guibilar.financeinsights.FakeTasksApi
 import com.guibilar.financeinsights.FakeFinanceApi
 import com.guibilar.financeinsights.FakeTodayApi
 import com.guibilar.financeinsights.fakeApiClient
+import com.guibilar.financeinsights.data.AppIcon
 import com.guibilar.financeinsights.data.AppPreferences
 import com.guibilar.financeinsights.data.FinancePreferences
 import com.guibilar.financeinsights.data.ThemeChoice
@@ -57,8 +60,11 @@ class FeaturesScreenshotTest {
         val financePreferences = FinancePreferences(ApplicationProvider.getApplicationContext())
         val alertSettings = AlertNotificationSettings(ApplicationProvider.getApplicationContext())
         show { AppSettingsScreen(preferences, financePreferences, null, PaddingValues(), onBack = {}, alertSettings = alertSettings) }
-        compose.onNodeWithText("Dark").performClick()
+        compose.onAllNodesWithText("Dark").onFirst().performClick()
         assertEquals(ThemeChoice.Dark, preferences.theme.value)
+        // The theme and the icon both have a "Dark".
+        compose.onNodeWithText("Sage").performScrollTo().performClick()
+        assertEquals(AppIcon.Sage, AppIcon.current(ApplicationProvider.getApplicationContext()))
         shoot("settings")
     }
 

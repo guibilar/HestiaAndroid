@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -236,7 +237,8 @@ class ShellNavigationTest {
         compose.onNodeWithText("Documents").performClick()
         compose.waitForIdle()
         assertTrue("no scan action", compose.onAllNodes(hasContentDescription("Scan a document")).fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithText("Apartment lease").performClick()
+        // The last one: near its expiry, the lease is also in "Expire soon".
+        compose.onAllNodesWithText("Apartment lease").onLast().performClick()
         compose.waitForIdle()
         assertTrue("no OCR retry", !shows("Run OCR again"))
     }
@@ -261,7 +263,8 @@ class ShellNavigationTest {
         compose.waitForIdle()
         assertShows("the Documents list", "All documents")
         tab("Modules").assertIsSelected()
-        compose.onNodeWithText("Apartment lease").performClick()
+        // The last one: near its expiry, the lease is also in "Expire soon".
+        compose.onAllNodesWithText("Apartment lease").onLast().performClick()
         compose.waitForIdle()
         assertShows("the document", "Run OCR again")
         assertNoBar()
@@ -526,7 +529,8 @@ class ShellNavigationTest {
         compose.onNodeWithText("Documents").performClick()
         compose.waitForIdle()
         tab("Modules").assertExists()
-        compose.onNodeWithText("Apartment lease").performClick()
+        // The last one: near its expiry, the lease is also in "Expire soon".
+        compose.onAllNodesWithText("Apartment lease").onLast().performClick()
         compose.waitForIdle()
         assertShows("the document", "Run OCR again")
         assertNoBar()

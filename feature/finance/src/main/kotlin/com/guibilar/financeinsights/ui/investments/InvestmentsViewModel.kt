@@ -9,16 +9,21 @@ import com.guibilar.financeinsights.core.model.Account
 import com.guibilar.financeinsights.core.model.AccountType
 import com.guibilar.financeinsights.core.model.Gic
 import com.guibilar.financeinsights.core.model.GicCashOutInput
+import com.guibilar.financeinsights.core.model.GicEvent
 import com.guibilar.financeinsights.core.model.GicInput
 import com.guibilar.financeinsights.core.model.GicInsuranceReport
 import com.guibilar.financeinsights.core.model.GicLadderPreview
 import com.guibilar.financeinsights.core.model.GicLadderPreviewInput
 import com.guibilar.financeinsights.core.model.GicLadderReport
+import com.guibilar.financeinsights.core.model.GicReturnsReport
 import com.guibilar.financeinsights.core.model.GicStatus
+import com.guibilar.financeinsights.core.model.GicTaxReport
 import com.guibilar.financeinsights.core.model.cashOutDays
+import com.guibilar.financeinsights.core.model.taxYears
 import com.guibilar.financeinsights.ui.common.LoadState
 import com.guibilar.financeinsights.ui.common.load
 import com.guibilar.financeinsights.ui.settings.SettingsViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +34,16 @@ import java.time.LocalDate
 /** A GIC can be renewed from this many days before its maturity, as on the web. */
 const val RENEW_DAYS = 90
 
-/** What the Investments page shows: every GIC, the ladder of the ones that run, and the CDIC check (null when it did not load). */
-data class Investments(val gics: List<Gic>, val ladder: GicLadderReport, val insurance: GicInsuranceReport?) {
+/**
+ * What the Investments page shows: every GIC, the ladder of the ones that run, the CDIC check (null when it did not
+ * load), and what the issuers pay in the next twelve months (empty when it did not load).
+ */
+data class Investments(
+    val gics: List<Gic>,
+    val ladder: GicLadderReport,
+    val insurance: GicInsuranceReport?,
+    val payments: List<GicEvent> = emptyList(),
+) {
     /** The GICs that run or start later, by maturity; then the matured ones, newest first. */
     val ordered: List<Gic>
         get() = gics.filter { it.status != GicStatus.Matured } + gics.filter { it.status == GicStatus.Matured }.reversed()
@@ -49,7 +62,8 @@ fun canCashOut(gic: Gic, today: LocalDate): Boolean =
     gic.cashable && gic.cashedOn == null && gic.renewedToId == null && gic.status == GicStatus.Active && cashOutDays(gic, today) != null
 
 /**
- * The GICs (Hestia.Api's Finance module): the list, the ladder with its totals, and the CDIC check. Adds, saves, renews,
+ * The GICs (Hestia.Api's Finance module): the list, the ladder with its totals, the CDIC check, the coming payments, the
+ * interest of a tax year, and the returns. Adds, saves, renews,
  * cashes out and deletes them; a ladder can be tried without saving. The server calculates every amount.
  */
 class InvestmentsViewModel(private val api: FinanceApi, val today: () -> LocalDate = LocalDate::now) : SettingsViewModel() {
@@ -62,6 +76,16 @@ class InvestmentsViewModel(private val api: FinanceApi, val today: () -> LocalDa
     /** The accounts, for the form: loaded when it first opens. */
     val accounts: StateFlow<LoadState<List<Account>>> = _accounts.asStateFlow()
 
+    private val _taxYear = MutableStateFlow(today().year)
+
+    /** The year of [tax]: this year, until another one is picked. */
+    val taxYear: StateFlow<Int> = _taxYear.asStateFlow()
+    private val _tax = MutableStateFlow<LoadState<GicTaxReport>>(LoadState.Loading)
+    val tax: StateFlow<LoadState<GicTaxReport>> = _tax.asStateFlow()
+    private var taxJob: Job? = null
+    private val _returns = MutableStateFlow<LoadState<GicReturnsReport>>(LoadState.Loading)
+    val returns: StateFlow<LoadState<GicReturnsReport>> = _returns.asStateFlow()
+
     init {
         reload()
     }
@@ -72,16 +96,54 @@ class InvestmentsViewModel(private val api: FinanceApi, val today: () -> LocalDa
             val ladder = async { load("Could not load your GICs.") { api.gicLadder() } }
             // The CDIC check is a warning on top: without it, the page still shows.
             val insurance = async { apiCall { api.gicInsurance() }.getOrNull() }
+            val payments = async { apiCall { api.gicEvents() }.getOrNull() }
+            loadReturns()
             val list = gics.await()
             val report = ladder.await()
             val result = when {
                 list is LoadState.Failed -> list
                 report is LoadState.Failed -> report
-                else -> LoadState.Loaded(Investments(list.valueOrNull!!, report.valueOrNull!!, insurance.await()))
+                else -> LoadState.Loaded(Investments(list.valueOrNull!!, report.valueOrNull!!, insurance.await(), payments.await().orEmpty()))
             }
             // A failed refresh keeps what was showing.
             if (result !is LoadState.Failed || _state.value !is LoadState.Loaded) _state.value = result
             _refreshing.value = false
+            // The GICs can have changed, so that the picked year is not one of theirs any more.
+            val shown = (_state.value as? LoadState.Loaded)?.value
+            if (shown != null && _taxYear.value !in taxYears(shown.gics, today().year)) setTaxYear(today().year) else loadTax()
+        }
+    }
+
+    fun setTaxYear(year: Int) {
+        if (year == _taxYear.value) return
+        _taxYear.value = year
+        retryTax()
+    }
+
+    fun retryTax() {
+        _tax.value = LoadState.Loading
+        loadTax()
+    }
+
+    /** The interest of the picked year. The answer for a year that was picked before does not count. */
+    private fun loadTax() {
+        taxJob?.cancel()
+        taxJob = viewModelScope.launch {
+            val year = _taxYear.value
+            val result = load("Could not load the interest of the year.") { api.gicTax(year) }
+            if (result !is LoadState.Failed || _tax.value !is LoadState.Loaded) _tax.value = result
+        }
+    }
+
+    fun retryReturns() {
+        _returns.value = LoadState.Loading
+        loadReturns()
+    }
+
+    private fun loadReturns() {
+        viewModelScope.launch {
+            val result = load("Could not load the returns.") { api.gicReturns() }
+            if (result !is LoadState.Failed || _returns.value !is LoadState.Loaded) _returns.value = result
         }
     }
 

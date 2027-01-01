@@ -18,11 +18,14 @@ import com.guibilar.financeinsights.core.model.AccountBalance
 import com.guibilar.financeinsights.core.model.AccountBalanceInput
 import com.guibilar.financeinsights.core.model.Gic
 import com.guibilar.financeinsights.core.model.GicCashOutInput
+import com.guibilar.financeinsights.core.model.GicEvent
 import com.guibilar.financeinsights.core.model.GicInput
 import com.guibilar.financeinsights.core.model.GicInsuranceReport
 import com.guibilar.financeinsights.core.model.GicLadderPreview
 import com.guibilar.financeinsights.core.model.GicLadderPreviewInput
 import com.guibilar.financeinsights.core.model.GicLadderReport
+import com.guibilar.financeinsights.core.model.GicReturnsReport
+import com.guibilar.financeinsights.core.model.GicTaxReport
 import com.guibilar.financeinsights.core.model.NetWorthReport
 import com.guibilar.financeinsights.core.model.Tag
 import com.guibilar.financeinsights.core.model.TagInput
@@ -298,6 +301,18 @@ interface FinanceApi {
     /** The GICs by issuer and plan, against the CDIC limit. */
     @GET("Reports/gic-insurance")
     suspend fun gicInsurance(): GicInsuranceReport
+
+    /** What the issuers pay from today to a year from now, by day. */
+    @GET("Reports/gic-events")
+    suspend fun gicEvents(): List<GicEvent>
+
+    /** The GIC interest that is income of a calendar year. */
+    @GET("Reports/gic-tax")
+    suspend fun gicTax(@Query("year") year: Int): GicTaxReport
+
+    /** What the GICs earned a year, before and after inflation. */
+    @GET("Reports/gic-returns")
+    suspend fun gicReturns(): GicReturnsReport
 
     /** A ladder calculated and not stored. */
     @POST("Gics/ladder-preview")

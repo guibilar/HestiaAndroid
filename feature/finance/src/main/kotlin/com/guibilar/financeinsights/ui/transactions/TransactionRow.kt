@@ -67,6 +67,7 @@ fun TransactionRow(
     selected: Boolean? = null,
     /** How many documents link to it (T72): an icon after the description when there are some. */
     documents: Int = 0,
+    today: LocalDate = LocalDate.now(),
 ) {
     val colors = LocalChartColors.current
     val category = parseHexColor(transaction.category.color)
@@ -75,7 +76,7 @@ fun TransactionRow(
     // At large text sizes the description gets two lines and this year's dates drop the year, or the amount and
     // date column leaves the description a few letters ("SHOPPE…").
     val large = isLargeText
-    val shownDate = if (large && transaction.day.year == LocalDate.now().year) formatDay(transaction.day, year = false) else date
+    val shownDate = if (large && transaction.day.year == today.year) formatDay(transaction.day, year = false) else date
     val flowNote = transaction.flow.takeIf { it != Flow.Spending }?.label
     Row(
         modifier

@@ -114,7 +114,7 @@ class InvestmentsTest {
 
         val sent = api.sent.single { it.first == "addAccount" }.second as AccountInput
         assertEquals(
-            AccountInput("Wealthsimple TFSA", AccountType.Investment, StatementFormat.Cibc, RegisteredPlan.Tfsa, 7000.0, LocalDate.now().year),
+            AccountInput("Wealthsimple TFSA", AccountType.Investment, StatementFormat.Cibc, RegisteredPlan.Tfsa, 7000.0, 2026),
             sent,
         )
     }

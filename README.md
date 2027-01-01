@@ -48,8 +48,8 @@ The bar at the bottom has five items: **Today**, **Timeline**, **Capture** (the 
 **Documents** (on Hestia.Api, `/api/documents`) keeps receipts, warranties, leases, tax slips, insurance policies and
 manuals:
 
-- The list has a search (in the titles, tags, notes and the text that the server read), a chip for each kind, the
-  documents that expire in the next 30 days, then all documents, newest first.
+- The list has a search (in the titles, tags, notes and the text that the server read), a chip for each kind
+  and for each tag shown, the documents that expire in the next 30 days, then all documents, newest first.
 - "Add document" (and the scan button at the top, and Capture) takes the files from the document scanner (ML Kit: the
   camera finds the page edges and makes one PDF; it needs Google Play services, and no camera permission), the photo
   picker, or the file picker (PDFs and images). Photos go up as JPEGs of at most 2500 pixels on their long side,
@@ -202,8 +202,10 @@ The finance pages:
   or one within 90 days of its maturity) starts a new GIC with the money and the term of the old one; "Cash out" and
   "Undo cash out" for a cashable GIC. "Plan a ladder" splits an amount over terms at the rates that you enter, and saves
   nothing. The server calculates every value (`/api/Gics`, `/api/Reports/gic-ladder`, `/api/Reports/gic-insurance`).
-  The GIC alerts (a maturity soon, the CDIC limit) open this page. With read-only access, the changes are hidden. The
-  web app also has the tax, the returns against inflation and the payments to come; the app does not have them yet.
+  The GIC alerts (a maturity soon, the CDIC limit) open this page. With read-only access, the changes are hidden.
+  "Coming payments" lists what the issuers pay in the next twelve months, "Interest for your tax return" the interest of
+  a calendar year, and "Return after inflation" what the GICs earned a year (`/api/Reports/gic-events`, `gic-tax` and
+  `gic-returns`). The web app also shows and changes the inflation data; the app does not.
 - **Subscriptions** (payments that come again and again, what they cost and when the next is due) and **Review** (a
   month or a year against the one before). The list comes from the server's Subscriptions module
   (`GET /api/subscriptions`), in groups: To review, Tracked, Ignored and Stopped. "Track" opens a sheet for a name,
@@ -221,6 +223,8 @@ The finance pages:
   checks the server's ntfy push.
 - **Settings:**
   - colours from the wallpaper;
+  - the colour of the app icon: terracotta, sage, honey or dark. Each one is an `activity-alias` of `MainActivity` in the
+    manifest, and `AppIcon` enables one of them. `MainActivity` itself has no launcher entry;
   - a lock on opening (fingerprint, face or the phone's PIN, again after a minute away);
   - hiding amounts on the widget.
 

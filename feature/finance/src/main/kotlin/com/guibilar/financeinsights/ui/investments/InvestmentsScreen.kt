@@ -67,6 +67,7 @@ import com.guibilar.financeinsights.core.model.RegisteredPlan
 import com.guibilar.financeinsights.core.model.cashOutDays
 import com.guibilar.financeinsights.core.model.formatRate
 import com.guibilar.financeinsights.core.model.formatTimeLeft
+import com.guibilar.financeinsights.core.model.taxYears
 import com.guibilar.financeinsights.core.model.where
 import com.guibilar.financeinsights.ui.LocalFinanceCanWrite
 import com.guibilar.financeinsights.ui.common.DateField
@@ -111,7 +112,8 @@ internal fun statusBadge(gic: Gic): String? = when {
 
 /**
  * The GICs (and term deposits and bonds): what they are worth today and at maturity, the ladder that they make, what
- * comes back each year, and each GIC with its terms. A ladder can be tried before buying. A read-only user sees all of
+ * comes back each year, the coming payments, the interest of a tax year, the returns after inflation, and each GIC with
+ * its terms. A ladder can be tried before buying. A read-only user sees all of
  * it without the buttons that change something.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,6 +171,7 @@ fun InvestmentsScreen(model: InvestmentsViewModel, contentPadding: PaddingValues
                                 item { Ladder(report) }
                                 if (report.years.size > 1) item { Years(report) }
                             }
+                            if (data.payments.isNotEmpty()) item { ComingPayments(data.payments) }
                             item { Text("Your GICs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
                             items(gics, key = { it.id }) { gic ->
                                 GicRow(gic, data.renewalOf(gic), actions, model.today())
@@ -181,6 +184,16 @@ fun InvestmentsScreen(model: InvestmentsViewModel, contentPadding: PaddingValues
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                            // Below the GICs: on a phone, the list with its buttons stays near.
+                            item {
+                                val year by model.taxYear.collectAsState()
+                                val tax by model.tax.collectAsState()
+                                TaxInterest(tax, year, taxYears(data.gics, model.today().year), model::setTaxYear, model::retryTax)
+                            }
+                            item {
+                                val returns by model.returns.collectAsState()
+                                Returns(returns, model::retryReturns)
                             }
                         }
                     }
@@ -450,7 +463,7 @@ private fun GicRow(gic: Gic, renewal: Gic?, actions: GicActions?, today: LocalDa
 }
 
 @Composable
-private fun Badge(text: String, background: Color, foreground: Color) {
+internal fun Badge(text: String, background: Color, foreground: Color) {
     Text(
         text,
         style = MaterialTheme.typography.labelSmall,

@@ -15,10 +15,13 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.guibilar.financeinsights.FakeFinanceApi
+import com.guibilar.financeinsights.core.model.GicEvent
+import com.guibilar.financeinsights.core.model.GicEventKind
 import com.guibilar.financeinsights.core.model.GicInsuranceGroup
 import com.guibilar.financeinsights.core.model.GicInsuranceReport
 import com.guibilar.financeinsights.core.model.GicLadderReport
 import com.guibilar.financeinsights.core.model.GicLadderPreviewInput
+import com.guibilar.financeinsights.core.model.GicReturnsReport
 import com.guibilar.financeinsights.core.model.RegisteredPlan
 import com.guibilar.financeinsights.ui.LocalFinanceCanWrite
 import com.guibilar.financeinsights.ui.theme.FinanceTheme
@@ -78,6 +81,36 @@ class InvestmentsScreenTest {
     }
 
     @Test
+    fun investmentsReports() {
+        show()
+        scrollTo("Coming payments")
+        compose.onNodeWithText("$16,376.40 comes back in the next twelve months").assertExists()
+        compose.onNodeWithText("Interest · Jan 10, 2027 · Savings", substring = true).assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("to August 2026", substring = true))
+        compose.onNodeWithText("$1,135.40", substring = true).assertExists()
+        compose.onNodeWithText("to August 2026", substring = true).assertExists()
+        shoot("investments-reports")
+        compose.onNodeWithText("Tax year").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2025").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("No GIC interest in 2025.").assertExists()
+    }
+
+    @Test
+    fun investmentsManyPaymentsAndNoInflation() {
+        api.gicEventList = (1..7).map { GicEvent("g", "Oaken $it", "TFSA", "2026-11-0$it", GicEventKind.InterestPayment, 10.0) }
+        api.gicReturnsReport = GicReturnsReport()
+        show()
+        scrollTo("Show all 7")
+        compose.onNodeWithText("Oaken 6", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Show all 7").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Oaken 7", substring = true).assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The return shows when a GIC has started."))
+    }
+
+    @Test
     fun investmentsDark() {
         show(dark = true)
         shoot("investments-dark")
@@ -115,6 +148,7 @@ class InvestmentsScreenTest {
     @Test
     fun gicRenew() {
         show()
+        scrollTo("Renew")
         compose.onAllNodesWithText("Renew")[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Renew the GIC of EQ Bank").assertExists()
