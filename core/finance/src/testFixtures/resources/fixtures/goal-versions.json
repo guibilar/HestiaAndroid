@@ -1,0 +1,26 @@
+[
+  {
+    "id": "01a2d54e-12aa-7ab8-a512-334226553d6d",
+    "createdAt": "2027-01-02T07:29:53.32243+00:00",
+    "calculationId": "826577408cdba9b9",
+    "targetAmount": 400000,
+    "purchaseDate": "2032-12-01",
+    "monthlyDeposit": 5000,
+    "totalDeposited": 355000,
+    "totalBeforeTax": 395956.53,
+    "totalAfterTax": 387005.48,
+    "gap": 12994.52
+  },
+  {
+    "id": "01a2d54d-ea48-7b7b-b5b9-8277db9e6328",
+    "createdAt": "2027-01-02T07:29:42.984511+00:00",
+    "calculationId": "af489d4d5b70428c",
+    "targetAmount": 400000,
+    "purchaseDate": "2032-12-01",
+    "monthlyDeposit": 5000,
+    "totalDeposited": 355000,
+    "totalBeforeTax": 395956.53,
+    "totalAfterTax": 387005.48,
+    "gap": 12994.52
+  }
+]

@@ -1,6 +1,17 @@
 package com.guibilar.financeinsights.core.api
 
 import com.guibilar.financeinsights.core.model.Account
+import com.guibilar.financeinsights.core.model.GicGoalInput
+import com.guibilar.financeinsights.core.model.Goal
+import com.guibilar.financeinsights.core.model.GoalInput
+import com.guibilar.financeinsights.core.model.GoalPlan
+import com.guibilar.financeinsights.core.model.GoalVersion
+import com.guibilar.financeinsights.core.model.SavingsLimits
+import com.guibilar.financeinsights.core.model.SavingsLimitsInput
+import com.guibilar.financeinsights.core.model.SavingsProfile
+import com.guibilar.financeinsights.core.model.SavingsProfileInput
+import com.guibilar.financeinsights.core.model.SavingsRate
+import com.guibilar.financeinsights.core.model.SavingsRatesInput
 import com.guibilar.financeinsights.core.model.Subscription
 import com.guibilar.financeinsights.core.model.SubscriptionInput
 import com.guibilar.financeinsights.core.model.SubscriptionList
@@ -312,6 +323,52 @@ interface FinanceApi {
     /** A ladder calculated and not stored. */
     @POST("Gics/ladder-preview")
     suspend fun previewGicLadder(@Body ladder: GicLadderPreviewInput): GicLadderPreview
+
+    // The savings goals: the server makes the GIC plan of each one.
+
+    /** All goals, by purchase date, archived ones too. */
+    @GET("Goals")
+    suspend fun goals(): List<Goal>
+
+    @POST("Goals")
+    suspend fun addGoal(@Body goal: GoalInput): Goal
+
+    @PUT("Goals/{id}")
+    suspend fun updateGoal(@Path("id") id: String, @Body goal: GoalInput): Goal
+
+    @GET("Goals/{id}/plan")
+    suspend fun goalPlan(@Path("id") id: String): GoalPlan
+
+    /** The kept plans of a goal, newest first. */
+    @GET("Goals/{id}/versions")
+    suspend fun goalVersions(@Path("id") id: String): List<GoalVersion>
+
+    /** Records a GIC that was bought for a goal: 400 when it matures after the purchase date. */
+    @POST("Goals/{id}/gics")
+    suspend fun addGoalGic(@Path("id") id: String, @Body gic: GicInput): Gic
+
+    /** Counts a GIC for a goal, or takes it off. */
+    @PUT("Gics/{id}/goal")
+    suspend fun setGicGoal(@Path("id") id: String, @Body goal: GicGoalInput): Gic
+
+    /** The newest rate of each bank and term. */
+    @GET("SavingsRates")
+    suspend fun savingsRates(): List<SavingsRate>
+
+    @PUT("SavingsRates")
+    suspend fun saveSavingsRates(@Body rates: SavingsRatesInput): List<SavingsRate>
+
+    @GET("SavingsProfile")
+    suspend fun savingsProfile(): SavingsProfile
+
+    @PUT("SavingsProfile")
+    suspend fun saveSavingsProfile(@Body profile: SavingsProfileInput): SavingsProfile
+
+    @GET("SavingsLimits")
+    suspend fun savingsLimits(): List<SavingsLimits>
+
+    @PUT("SavingsLimits/{year}")
+    suspend fun saveSavingsLimits(@Path("year") year: Int, @Body limits: SavingsLimitsInput): SavingsLimits
 
     @POST("Accounts")
     suspend fun addAccount(@Body account: AccountInput): Account

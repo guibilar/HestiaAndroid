@@ -168,10 +168,10 @@ class MoneyHomeTest {
         val opened = mutableListOf<Any>()
         alerts.answer = AlertSamples.noMoney
         home(open = { opened += it })
-        listOf("Review", "Transactions", "Subscriptions", "Investments", "Setup").forEach {
+        listOf("Review", "Transactions", "Subscriptions", "Investments", "Goals", "Setup").forEach {
             compose.onNodeWithText(it).performScrollTo().performClick()
         }
-        assertEquals(listOf(ReviewRoute(), TransactionsRoute(), SubscriptionsRoute, InvestmentsRoute, MoneySetupRoute), opened)
+        assertEquals(listOf(ReviewRoute(), TransactionsRoute(), SubscriptionsRoute, InvestmentsRoute, GoalsRoute, MoneySetupRoute), opened)
     }
 
     @Test

@@ -3,6 +3,17 @@ package com.guibilar.financeinsights
 import com.guibilar.financeinsights.core.api.ApiJson
 import com.guibilar.financeinsights.core.api.FinanceApi
 import com.guibilar.financeinsights.core.model.BulkUpdateResult
+import com.guibilar.financeinsights.core.model.GicGoalInput
+import com.guibilar.financeinsights.core.model.Goal
+import com.guibilar.financeinsights.core.model.GoalInput
+import com.guibilar.financeinsights.core.model.GoalPlan
+import com.guibilar.financeinsights.core.model.GoalVersion
+import com.guibilar.financeinsights.core.model.SavingsLimits
+import com.guibilar.financeinsights.core.model.SavingsLimitsInput
+import com.guibilar.financeinsights.core.model.SavingsProfile
+import com.guibilar.financeinsights.core.model.SavingsProfileInput
+import com.guibilar.financeinsights.core.model.SavingsRate
+import com.guibilar.financeinsights.core.model.SavingsRatesInput
 import com.guibilar.financeinsights.core.model.Subscription
 import com.guibilar.financeinsights.core.model.SubscriptionDecision
 import com.guibilar.financeinsights.core.model.SubscriptionInput
@@ -292,6 +303,28 @@ class FakeFinanceApi : FinanceApi {
 
     override suspend fun previewGicLadder(ladder: GicLadderPreviewInput): GicLadderPreview =
         write("previewGicLadder", ladder) { fixture("gic-ladder-preview") }
+
+    /** What [goals] and [goalPlan] answer instead of the fixtures (no goals, a plan that needs a value, say). */
+    var goalList: List<Goal>? = null
+    var goalPlanAnswer: GoalPlan? = null
+
+    override suspend fun goals(): List<Goal> = check("goals").let { goalList ?: fixture("goals") }
+    override suspend fun goalPlan(id: String): GoalPlan = check("goalPlan").let { goalPlanAnswer ?: fixture("goal-plan") }
+    override suspend fun goalVersions(id: String): List<GoalVersion> = check("goalVersions").let { fixture("goal-versions") }
+    override suspend fun addGoal(goal: GoalInput): Goal = write("addGoal", goal) { fixture<List<Goal>>("goals").first() }
+    override suspend fun updateGoal(id: String, goal: GoalInput): Goal = write("updateGoal", id to goal) { fixture<List<Goal>>("goals").first() }
+    override suspend fun addGoalGic(id: String, gic: GicInput): Gic = write("addGoalGic", id to gic) { gic.toGic("goal-gic").copy(goalId = id) }
+    override suspend fun setGicGoal(id: String, goal: GicGoalInput): Gic = write("setGicGoal", id to goal.goalId) { currentGics().first().copy(goalId = goal.goalId) }
+    override suspend fun savingsRates(): List<SavingsRate> = check("savingsRates").let { fixture("savings-rates") }
+    override suspend fun saveSavingsRates(rates: SavingsRatesInput): List<SavingsRate> = write("saveSavingsRates", rates) { fixture("savings-rates") }
+    override suspend fun savingsProfile(): SavingsProfile = check("savingsProfile").let { SavingsProfile(marginalTaxRate = 30.0, year = 2027) }
+    override suspend fun saveSavingsProfile(profile: SavingsProfileInput): SavingsProfile =
+        write("saveSavingsProfile", profile) { SavingsProfile(profile.marginalTaxRate, profile.fhsaDeposits, 2027) }
+    override suspend fun savingsLimits(): List<SavingsLimits> = check("savingsLimits").let {
+        listOf(SavingsLimits(2026, 8000.0, 7000.0, 100_000.0), SavingsLimits(2027, 8000.0, 7000.0, 100_000.0, assumed = true))
+    }
+    override suspend fun saveSavingsLimits(year: Int, limits: SavingsLimitsInput): SavingsLimits =
+        write("saveSavingsLimits", year to limits) { SavingsLimits(year, limits.fhsa, limits.tfsa, limits.depositInsurance) }
     var netWorthReport: NetWorthReport? = null
 
     override suspend fun addTransaction(input: TransactionInput) = write("addTransaction", input) {

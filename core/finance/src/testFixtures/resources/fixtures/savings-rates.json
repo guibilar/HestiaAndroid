@@ -1,0 +1,83 @@
+[
+  {
+    "id": "01a2d54d-e9d5-73b9-bdb9-1dc8c7a9b4cb",
+    "issuer": "EQ Bank",
+    "termMonths": 0,
+    "rate": 2.5,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-7cff-a548-3fbdd5229ed3",
+    "issuer": "EQ Bank",
+    "termMonths": 3,
+    "rate": 2.9,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-7678-9d54-404e0a030311",
+    "issuer": "EQ Bank",
+    "termMonths": 6,
+    "rate": 3.0,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-7048-aa5e-99ba3a3889a2",
+    "issuer": "EQ Bank",
+    "termMonths": 9,
+    "rate": 3.1,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-7c0e-9f24-87b3d824a7a7",
+    "issuer": "EQ Bank",
+    "termMonths": 12,
+    "rate": 3.3,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-73d4-a7de-aad317ba6913",
+    "issuer": "EQ Bank",
+    "termMonths": 24,
+    "rate": 3.6,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-71af-ac20-24bc27e1731f",
+    "issuer": "EQ Bank",
+    "termMonths": 36,
+    "rate": 3.8,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-7d53-86a7-23e14ad07584",
+    "issuer": "EQ Bank",
+    "termMonths": 48,
+    "rate": 3.95,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  },
+  {
+    "id": "01a2d54d-e9dd-7847-a1a8-9fe1ce735e5d",
+    "issuer": "EQ Bank",
+    "termMonths": 60,
+    "rate": 4.05,
+    "effectiveDate": "2027-01-02",
+    "source": null,
+    "stale": false
+  }
+]
