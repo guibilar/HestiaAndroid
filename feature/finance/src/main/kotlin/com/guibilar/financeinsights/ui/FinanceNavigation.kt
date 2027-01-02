@@ -35,6 +35,8 @@ import com.guibilar.financeinsights.ui.budgets.BudgetsScreen
 import com.guibilar.financeinsights.ui.budgets.BudgetsViewModel
 import com.guibilar.financeinsights.ui.dashboard.MoneyScreen
 import com.guibilar.financeinsights.ui.dashboard.DashboardViewModel
+import com.guibilar.financeinsights.ui.goals.GoalsScreen
+import com.guibilar.financeinsights.ui.goals.GoalsViewModel
 import com.guibilar.financeinsights.ui.insights.RecurringScreen
 import com.guibilar.financeinsights.ui.insights.RecurringViewModel
 import com.guibilar.financeinsights.ui.insights.ReviewScreen
@@ -95,6 +97,10 @@ data object NetWorthRoute
 @Serializable
 data object InvestmentsRoute
 
+/** The savings goals with their GIC plans. */
+@Serializable
+data object GoalsRoute
+
 /** A month's review, or a year's without [month]; the last complete month without either. */
 @Serializable
 data class ReviewRoute(val year: Int? = null, val month: Int? = null)
@@ -124,7 +130,7 @@ data class TransactionsRoute(
 fun NavDestination.isFinancePage(): Boolean =
     hasRoute<MoneyHomeRoute>() || hasRoute<MoneySetupRoute>() || hasRoute<TransactionsRoute>() || hasRoute<BudgetsRoute>() ||
         hasRoute<NetWorthRoute>() || hasRoute<ReviewRoute>() || hasRoute<SubscriptionsRoute>() || hasRoute<AccountsRoute>() ||
-        hasRoute<CategoriesRoute>() || hasRoute<TagsRoute>() || hasRoute<RulesRoute>() || hasRoute<InvestmentsRoute>()
+        hasRoute<CategoriesRoute>() || hasRoute<TagsRoute>() || hasRoute<RulesRoute>() || hasRoute<InvestmentsRoute>() || hasRoute<GoalsRoute>()
 
 /**
  * Opens the Money home from outside the Money pages (Today, Capture, the shortcut, a notification), as a tab opens:
@@ -173,6 +179,7 @@ val MoneyLink.route: Any
         MoneyLink.Tags -> TagsRoute
         MoneyLink.Accounts -> AccountsRoute
         MoneyLink.Investments -> InvestmentsRoute
+        MoneyLink.Goals -> GoalsRoute
     }
 
 /**
@@ -349,6 +356,9 @@ fun NavGraphBuilder.financeGraph(
     }
     composable<InvestmentsRoute> {
         InvestmentsScreen(viewModel { InvestmentsViewModel(api) }, padding, onBack = back)
+    }
+    composable<GoalsRoute> {
+        GoalsScreen(viewModel { GoalsViewModel(api) }, padding, onBack = back, openAccounts = { nav.navigate(AccountsRoute) })
     }
     composable<TagsRoute> {
         TagsScreen(

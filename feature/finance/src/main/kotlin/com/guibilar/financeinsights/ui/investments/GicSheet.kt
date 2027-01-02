@@ -151,7 +151,7 @@ internal fun startDraft(gic: Gic?, renews: Gic?, holding: List<Account>, cash: L
     }
 }
 
-private fun rateText(rate: Double) = java.math.BigDecimal.valueOf(rate).stripTrailingZeros().toPlainString()
+internal fun rateText(rate: Double) = java.math.BigDecimal.valueOf(rate).stripTrailingZeros().toPlainString()
 
 /** "Savings (TFSA)": an account and its plan. */
 private fun accountLabel(account: Account) = if (account.plan == RegisteredPlan.None) account.name else "${account.name} (${account.plan.label})"
@@ -163,8 +163,30 @@ private fun accountLabel(account: Account) = if (account.plan == RegisteredPlan.
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun GicSheet(model: InvestmentsViewModel, gic: Gic?, renews: Gic?, onDismiss: () -> Unit) {
-    LaunchedEffect(Unit) { model.loadAccounts() }
     val accounts by model.accounts.collectAsState()
+    GicSheet(
+        accounts, model::loadAccounts, gic, renews,
+        submit = { input -> if (renews != null) model.renew(renews, input) else model.save(gic, input) },
+        onDismiss = onDismiss,
+    )
+}
+
+/**
+ * The form of a GIC for any screen: [submit] stores it and gives null, or why not. [prefill] has the first values of a
+ * new GIC, for example from the plan of a goal.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun GicSheet(
+    accounts: LoadState<List<Account>>,
+    loadAccounts: () -> Unit,
+    gic: Gic?,
+    renews: Gic?,
+    submit: suspend (GicInput) -> String?,
+    prefill: GicDraft? = null,
+    onDismiss: () -> Unit,
+) {
+    LaunchedEffect(Unit) { loadAccounts() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.padding(horizontal = 20.dp).navigationBarsPadding().verticalScroll(rememberScrollState()),
@@ -178,10 +200,10 @@ internal fun GicSheet(model: InvestmentsViewModel, gic: Gic?, renews: Gic?, onDi
                 },
                 style = MaterialTheme.typography.titleLarge,
             )
-            when (val current = accounts) {
+            when (accounts) {
                 LoadState.Loading -> Skeleton(lines = 4, lineHeight = 28.dp)
-                is LoadState.Failed -> ErrorState(current.message, model::loadAccounts)
-                is LoadState.Loaded -> GicForm(model, gic, renews, current.value, onDismiss)
+                is LoadState.Failed -> ErrorState(accounts.message, loadAccounts)
+                is LoadState.Loaded -> GicForm(submit, gic, renews, prefill, accounts.value, onDismiss)
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -190,11 +212,20 @@ internal fun GicSheet(model: InvestmentsViewModel, gic: Gic?, renews: Gic?, onDi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GicForm(model: InvestmentsViewModel, gic: Gic?, renews: Gic?, accounts: List<Account>, onDismiss: () -> Unit) {
+private fun GicForm(
+    submit: suspend (GicInput) -> String?,
+    gic: Gic?,
+    renews: Gic?,
+    prefill: GicDraft?,
+    accounts: List<Account>,
+    onDismiss: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val holding = remember(accounts) { InvestmentsViewModel.holding(accounts) }
     val cash = remember(accounts) { InvestmentsViewModel.cash(accounts) }
-    var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(startDraft(gic, renews, holding, cash)) }
+    var draft by rememberSaveable(stateSaver = draftSaver) {
+        mutableStateOf(prefill ?: startDraft(gic, renews, holding, cash))
+    }
     var tried by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -347,7 +378,7 @@ private fun GicForm(model: InvestmentsViewModel, gic: Gic?, renews: Gic?, accoun
                 error = null
                 scope.launch {
                     val input = draft.toInput()
-                    error = if (renews != null) model.renew(renews, input) else model.save(gic, input)
+                    error = submit(input)
                     saving = false
                     if (error == null) onDismiss()
                 }

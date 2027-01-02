@@ -73,12 +73,14 @@ import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.guibilar.financeinsights.ui.AccountsRoute
 import com.guibilar.financeinsights.ui.BudgetsRoute
+import com.guibilar.financeinsights.ui.GoalsRoute
 import com.guibilar.financeinsights.ui.InvestmentsRoute
 import com.guibilar.financeinsights.ui.MoneySetupRoute
 import com.guibilar.financeinsights.ui.NetWorthRoute
@@ -270,6 +272,7 @@ private val PAGES: List<Triple<String, ImageVector, Any>> = listOf(
     Triple("Subscriptions", Icons.Outlined.Autorenew, SubscriptionsRoute),
     Triple("Net worth", Icons.AutoMirrored.Outlined.ShowChart, NetWorthRoute),
     Triple("Investments", Icons.AutoMirrored.Outlined.TrendingUp, InvestmentsRoute),
+    Triple("Goals", Icons.Outlined.Flag, GoalsRoute),
     Triple("Review", Icons.Outlined.CalendarMonth, ReviewRoute()),
     Triple("Setup", Icons.Outlined.Tune, MoneySetupRoute),
 )

@@ -8,7 +8,7 @@ import java.net.URLDecoder
 // both use this map, so it is here and not in one of them.
 
 /** A finance page that a link leads to. Each Money page turns it into its route. */
-enum class MoneyLink { Home, Transactions, Import, Budgets, NetWorth, Subscriptions, Review, Rules, Categories, Tags, Accounts, Investments }
+enum class MoneyLink { Home, Transactions, Import, Budgets, NetWorth, Subscriptions, Review, Rules, Categories, Tags, Accounts, Investments, Goals }
 
 /** A page of the app that a Today card or an alert opens. */
 sealed interface TodayDestination {
@@ -73,6 +73,7 @@ private val moneyPages = mapOf(
     "accounts" to MoneyLink.Accounts,
     // The GICs (the maturing and CDIC alerts link here, some with "?gic=<id>").
     "investments" to MoneyLink.Investments,
+    "goals" to MoneyLink.Goals,
 )
 
 /** What an unknown link opens: the Money home. */

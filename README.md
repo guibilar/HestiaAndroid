@@ -31,7 +31,7 @@ The bar at the bottom has five items: **Today**, **Calendar**, **Add** (the roun
 - **Modules** lists the modules. Money opens its home, Documents its list, Tasks, Home, People, Inbox and Journal their
   screens. Under them are the Timeline and the settings, with your account.
 - **Money** is one page: the four tiles, the Money items of "Needs attention" (the same as on Today), a button for each
-  finance page (Transactions, Budgets, Subscriptions, Net worth, Investments, Review and Setup), then the month's reports
+  finance page (Transactions, Budgets, Subscriptions, Net worth, Investments, Goals, Review and Setup), then the month's reports
   and charts. Setup has Accounts, Categories, Tags and Rules. Back from a finance page returns to Money, and then to
   where you opened it from.
 - **Add** has eight buttons. "Note" opens the Inbox (T18) for a quick note. "Task" opens the quick add of Tasks; "Item" opens a new item of Home; "Person" opens a
@@ -207,6 +207,10 @@ The finance pages:
   The reports are below the GICs, closed until you pick one. "Coming payments" lists what the issuers pay in the next twelve months, "Interest for your tax return" the interest of
   a calendar year, and "Return after inflation" what the GICs earned a year (`/api/Reports/gic-events`, `gic-tax` and
   `gic-returns`). The web app also shows and changes the inflation data; the app does not.
+- **Goals:** an amount to have on a date, with one deposit a month: the GIC to buy next ("I bought it" records it), the
+  totals before and after tax, the gap with two ways to close it, and each GIC by year. "Rates" has the rates of the
+  banks that you enter, "Tax and limits" the tax rate, the FHSA deposits and the limits by year, and "Versions" the kept
+  plans. A value that is missing is asked for, never guessed. The server calculates the plan (`/api/Goals`).
 - **Subscriptions** (payments that come again and again, what they cost and when the next is due) and **Review** (a
   month or a year against the one before). The list comes from the server's Subscriptions module
   (`GET /api/subscriptions`), in groups: To review, Tracked, Ignored and Stopped. "Track" opens a sheet for a name,

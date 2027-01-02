@@ -1,0 +1,19 @@
+[
+  {
+    "id": "01a2d54d-e826-7451-b544-bdd9f87333c2",
+    "name": "First home",
+    "targetAmount": 400000,
+    "purchaseDate": "2032-12-01",
+    "monthlyDeposit": 5000,
+    "firstDepositDate": "2027-01-01",
+    "startAmount": 0,
+    "issuer": "EQ Bank",
+    "bufferDays": 5,
+    "firstHome": true,
+    "archived": false,
+    "missing": [],
+    "totalBeforeTax": 395956.53,
+    "totalAfterTax": 387005.48,
+    "gap": 12994.52
+  }
+]

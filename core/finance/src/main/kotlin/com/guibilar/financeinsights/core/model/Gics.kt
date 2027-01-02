@@ -83,6 +83,8 @@ data class Gic(
     val totalInterest: Double = 0.0,
     /** The effective annual yield in percent. */
     val annualYield: Double = 0.0,
+    /** The savings goal that it counts for, or null. */
+    val goalId: String? = null,
 ) {
     /** How much of the term is over, 0 to 1. */
     val elapsed: Float
